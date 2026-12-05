@@ -1,13 +1,14 @@
 from fastapi.testclient import TestClient
-from app.main import app
+from app.core.config import Settings
+from app.main import create_app
 
-client = TestClient(app)
+client = TestClient(create_app(Settings()))
 
 
 def test_valid_input():
     response = client.post(
         "/api/v1/chat",
-        json={"session_id": "test-01", "message": "Bang, harga gurame 2kg berapa?"},
+        json={"session_id": "test-01", "message": "Ada ikan gurame?"},
     )
     assert response.status_code == 200
     assert response.json()["status"] == "success"

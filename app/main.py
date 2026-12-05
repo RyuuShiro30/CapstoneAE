@@ -28,16 +28,15 @@ async def validation_exception_handler(
 async def http_exception_handler(
     _request: Request, exc: HTTPException
 ) -> JSONResponse:
-    if isinstance(exc.detail, dict) and "error_code" in exc.detail:
+    if (
+        exc.status_code == status.HTTP_400_BAD_REQUEST
+        and isinstance(exc.detail, dict)
+        and "error_code" in exc.detail
+    ):
         return JSONResponse(status_code=exc.status_code, content=exc.detail)
     return JSONResponse(
         status_code=exc.status_code,
-        content={
-            "status": "error",
-            "error_code": "HTTP_ERROR",
-            "message": str(exc.detail),
-            "detail": None,
-        },
+        content={"detail": exc.detail},
     )
 
 

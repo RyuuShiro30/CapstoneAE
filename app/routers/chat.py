@@ -64,12 +64,12 @@ async def chat_endpoint(request: Request, payload: ChatRequest):
     except HTTPException:
         raise
     except Exception:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail={
-                "status": "error",
-                "error_code": "AI_SERVICE_UNAVAILABLE",
-                "message": "Maaf, layanan asisten AI sedang sibuk. Silakan coba beberapa saat lagi atau hubungi pengelola via WhatsApp.",
-                "detail": None,
-            },
-        )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "status": "error",
+                    "error_code": "AI_SERVICE_UNAVAILABLE",
+                    "message": "Maaf, layanan asisten AI sedang sibuk. Silakan coba beberapa saat lagi atau hubungi pengelola via WhatsApp.",
+                    "detail": "Terjadi gangguan internal pada layanan chatbot.",
+                },
+            )
