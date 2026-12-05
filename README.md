@@ -9,21 +9,23 @@ Calon pembeli sering perlu menghubungi pengelola untuk mengetahui produk, harga,
 ## Foundation Status
 
 - FastAPI mengarahkan request ke layanan chatbot dengan classifier berbasis aturan, preprocessing bahasa kasual, pemeriksaan permintaan sensitif, jawaban Bahasa Indonesia, dan handoff WhatsApp.
-- Produk yang terverifikasi adalah gurame konsumsi berukuran besar, dijual per kilogram. Harga, stok, ongkir, jam operasional, alamat, promosi, dan ketentuan terkini memerlukan sumber yang disetujui. Jalur pemesanan meminta pelanggan mengonfirmasi jumlah dan opsi COD atau ambil langsung dengan pengelola.
+- Validasi input berlapis (`validate_chat_input`) menolak `session_id` atau pesan kosong/spasi, pesan melebihi batas 500 karakter, serta input yang hanya berisi simbol atau karakter non-alfanumerik dengan format respons seragam `400 INVALID_INPUT`.
+- Penanganan error global (`app/main.py` & `app/routers/chat.py`) mencatat traceback kegagalan di sisi server melalui `logging` tanpa membocorkan detail exception internal ke pengguna (`503 AI_SERVICE_UNAVAILABLE`).
+- Produk yang terverifikasi adalah gurame konsumsi berukuran besar (bobot rata-rata 500–800 gram/ekor atau sekitar 1–2 ekor/kg), dijual per kilogram. Harga, stok, ongkir, jam operasional, alamat, promosi, dan ketentuan terkini memerlukan sumber yang disetujui. Jalur pemesanan meminta pelanggan mengonfirmasi jumlah dan opsi COD atau ambil langsung dengan pengelola.
 - Classifier, katalog, retrieval, dan provider dapat dipasang melalui dependency injection. Default berjalan tanpa kredensial eksternal. Histori, model terlatih, katalog aktual, provider proprietary dan RAG aktif masuk tahap berikutnya.
 
 Lihat [Chatbot Architecture](docs/architecture.md) dan [API Contract](docs/api-contract.md).
 
 ## Stack and Project Structure
 
-Python 3.11+, FastAPI, Pydantic, Uvicorn, pytest, dan scikit-learn untuk evaluasi offline opsional. Tes diverifikasi pada Python 3.11 dan 3.13.
+Python 3.11+, FastAPI, Pydantic, Uvicorn, pytest, dan scikit-learn untuk evaluasi offline opsional. Tes diverifikasi pada Python 3.11, 3.13, dan 3.14.
 
 ~~~text
 app/
-  main.py                   Application composition and health check
+  main.py                   Application composition, global exception handlers, and health check
   schemas.py                Existing request and response schemas
   preprocessing.py          Shared Indonesian slang and unit normalization
-  routers/chat.py           HTTP adapter
+  routers/chat.py           HTTP adapter and layered input validation
   core/config.py            Environment settings
   services/chat_service.py  Intent routing, response and handoff
   ai/                       Intent, normalization, prompts and guardrails
@@ -31,7 +33,7 @@ app/
 docs/                       Architecture and API contract
 evaluations/datasets/       Synthetic foundation cases
 scripts/                    Chat smoke evaluation and model comparison
-tests/                      Unit and API integration tests
+tests/                      Unit, preprocessing, validation, error handling, and API integration tests
 ~~~
 
 ## Local Setup
@@ -47,7 +49,7 @@ python -m venv .venv
 Pada Linux/macOS gunakan `.venv/bin/python`. Server lokal memakai `http://127.0.0.1:8000` dan Swagger tersedia di `/docs`.
 
 ~~~powershell
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/chat -ContentType 'application/json' -Body '{"session_id":"demo-001","message":"Mau pesan gurame 2 kilogram"}'
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/chat -ContentType 'application/json' -Body '{"session_id":"demo-01","message":"Mau pesan gurame 2 kilogram"}'
 ~~~
 
 ### Environment
@@ -71,7 +73,7 @@ Pengaturan dibaca saat aplikasi dibuat. Untuk memakai file lokal, salin `.env.ex
 .\.venv\Scripts\python.exe -m ruff format --check app scripts tests
 ~~~
 
-Evaluasi lokal melewati **24/24 skenario sintetis**, terdiri dari **8/8** pertanyaan layanan, **12/12** pertanyaan luar topik yang ditolak dengan sopan, dan **4/4** permintaan internal atau pengambilalihan instruksi yang ditolak. Suite API menyimulasikan timeout, kuota, dan kegagalan provider. Skrip smoke mencatat latensi lokal per eksekusi. Hasil ini mengukur perilaku fondasi pada kasus yang diketahui.
+Evaluasi lokal melewati **24/24 skenario sintetis**, terdiri dari **8/8** pertanyaan layanan, **12/12** pertanyaan luar topik yang ditolak dengan sopan, dan **4/4** permintaan internal atau pengambilalihan instruksi yang ditolak, serta **77/77 pengujian otomatis `pytest`** (termasuk validasi input berlapis, simulasi timeout, kuota, dan kegagalan provider/server `503`). Skrip smoke mencatat latensi lokal per eksekusi. Hasil ini mengukur perilaku fondasi pada kasus yang diketahui.
 
 ### Intent Model Comparison
 
@@ -115,7 +117,7 @@ Runner memeriksa duplikat dengan `clean_text`, fungsi yang sama untuk classifier
 | Embedding, vector database, dan RAG | SCAFFOLDED | Titik integrasi retrieval dan desain pipeline tersedia. Pemilihan embedding dan index masuk tahap berikutnya. |
 | Prompt terstruktur dan few-shot | DONE | Prompt memisahkan data pengguna dari instruksi dan memuat contoh terkontrol. |
 | Penolakan di luar konteks | DONE | 12/12 kasus sintetis ditolak pada evaluasi lokal. |
-| Error input, timeout, kuota, dan API docs | DONE | Lulus tes lokal, termasuk simulasi provider. Swagger tersedia. |
+| Error input, timeout, kuota, dan API docs | DONE | Lulus 77/77 tes lokal (validasi input berlapis, global exception handler + logging, simulasi timeout/kuota/crash provider) dan Swagger tersedia. |
 | Kontrak dengan Full-stack dan kanal UMKM | PARTIAL | Kontrak v1 dan flag Click-to-Chat tersedia. Verifikasi tim dan tautan aktif menunggu integrasi. |
 | Model pendukung dan model generatif lokal | NOT STARTED | Opsional jika kebutuhan dan sumber dayanya disepakati. |
 
@@ -130,4 +132,6 @@ Risiko utama adalah cakupan aturan terhadap parafrasa, schema error Swagger yang
 
 ## Contributors and AI Disclosure
 
-Tim A26-CS181. Fondasi chatbot dikerjakan untuk bagian AI Engineer, Muhammad Enzi Herwi, dengan bantuan Codex untuk audit, implementasi, dokumentasi, dan pengujian. Kontrak integrasi dan kesiapan deployment perlu ditinjau bersama tim.
+Tim A26-CS181. Fondasi chatbot dikerjakan untuk bagian AI Engineer:
+- Muhammad Enzi Herwi, dengan bantuan Codex untuk audit, implementasi, dokumentasi, dan pengujian.
+- Muhammad Annora Ega Prasetyo, untuk kerangka REST API & Swagger (`RestAPI`), preprocessing data teks Bahasa Indonesia & normalisasi satuan (`Preprocessing-Data-Teks`), validasi input berlapis (`Feat/input-validation`), penanganan error global & logging server (`Feat/Error-handling`), serta unit test otomatis (`pytest`) dengan bantuan Gemini untuk penyusunan kode, pengujian, dan dokumentasi.
