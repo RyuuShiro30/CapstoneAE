@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -22,6 +22,21 @@ async def validation_exception_handler(
                 for error in exc.errors()
             ],
         },
+    )
+
+
+async def http_exception_handler(
+    _request: Request, exc: HTTPException
+) -> JSONResponse:
+    if (
+        exc.status_code == status.HTTP_400_BAD_REQUEST
+        and isinstance(exc.detail, dict)
+        and "error_code" in exc.detail
+    ):
+        return JSONResponse(status_code=exc.status_code, content=exc.detail)
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={"detail": exc.detail},
     )
 
 
@@ -55,6 +70,7 @@ def create_app(
     application.add_exception_handler(
         RequestValidationError, validation_exception_handler
     )
+    application.add_exception_handler(HTTPException, http_exception_handler)
     application.get("/health", tags=["System"], response_model=None)(health_check)
     application.include_router(chat.router)
     return application
