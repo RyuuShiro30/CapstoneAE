@@ -1,7 +1,9 @@
+import logging
 from fastapi import APIRouter, HTTPException, Request, status
 from app.schemas import ChatRequest, ChatResponse, ErrorResponse
 from app.preprocessing import clean_text
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["Chatbot"])
 
 MAX_MESSAGE_LENGTH = 500
@@ -64,12 +66,13 @@ async def chat_endpoint(request: Request, payload: ChatRequest):
     except HTTPException:
         raise
     except Exception:
-            raise HTTPException(
-                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                detail={
-                    "status": "error",
-                    "error_code": "AI_SERVICE_UNAVAILABLE",
-                    "message": "Maaf, layanan asisten AI sedang sibuk. Silakan coba beberapa saat lagi atau hubungi pengelola via WhatsApp.",
-                    "detail": "Terjadi gangguan internal pada layanan chatbot.",
-                },
-            )
+        logger.exception("Terjadi kegagalan layanan saat memproses /api/v1/chat")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "status": "error",
+                "error_code": "AI_SERVICE_UNAVAILABLE",
+                "message": "Maaf, layanan asisten AI sedang sibuk. Silakan coba beberapa saat lagi atau hubungi pengelola via WhatsApp.",
+                "detail": "Terjadi gangguan internal pada layanan chatbot.",
+            },
+        )
