@@ -19,8 +19,10 @@ def test_empty_and_whitespace_message():
             "/api/v1/chat",
             json={"session_id": "test-01", "message": invalid_msg},
         )
+        data = response.json()
         assert response.status_code == 400
-        assert response.json()["detail"]["error_code"] == "INVALID_INPUT"
+        assert data["status"] == "error"
+        assert data["error_code"] == "INVALID_INPUT"
 
 
 def test_symbols_only_message():
@@ -28,8 +30,10 @@ def test_symbols_only_message():
         "/api/v1/chat",
         json={"session_id": "test-01", "message": "!@#$%^&*() ???"},
     )
+    data = response.json()
     assert response.status_code == 400
-    assert response.json()["detail"]["error_code"] == "INVALID_INPUT"
+    assert data["status"] == "error"
+    assert data["error_code"] == "INVALID_INPUT"
 
 
 def test_empty_session_id():
@@ -37,8 +41,10 @@ def test_empty_session_id():
         "/api/v1/chat",
         json={"session_id": "   ", "message": "Halo min"},
     )
+    data = response.json()
     assert response.status_code == 400
-    assert response.json()["detail"]["error_code"] == "INVALID_INPUT"
+    assert data["status"] == "error"
+    assert data["error_code"] == "INVALID_INPUT"
 
 
 def test_message_exceeds_max_length():
@@ -47,5 +53,7 @@ def test_message_exceeds_max_length():
         "/api/v1/chat",
         json={"session_id": "test-01", "message": long_message},
     )
+    data = response.json()
     assert response.status_code == 400
-    assert response.json()["detail"]["error_code"] == "INVALID_INPUT"
+    assert data["status"] == "error"
+    assert data["error_code"] == "INVALID_INPUT"
