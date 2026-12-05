@@ -1,0 +1,51 @@
+from fastapi.testclient import TestClient
+from app.main import app
+
+client = TestClient(app)
+
+
+def test_valid_input():
+    response = client.post(
+        "/api/v1/chat",
+        json={"session_id": "test-01", "message": "Bang, harga gurame 2kg berapa?"},
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "success"
+
+
+def test_empty_and_whitespace_message():
+    for invalid_msg in ["", "     ", "\n\t  "]:
+        response = client.post(
+            "/api/v1/chat",
+            json={"session_id": "test-01", "message": invalid_msg},
+        )
+        assert response.status_code == 400
+        assert response.json()["detail"]["error_code"] == "INVALID_INPUT"
+
+
+def test_symbols_only_message():
+    response = client.post(
+        "/api/v1/chat",
+        json={"session_id": "test-01", "message": "!@#$%^&*() ???"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"]["error_code"] == "INVALID_INPUT"
+
+
+def test_empty_session_id():
+    response = client.post(
+        "/api/v1/chat",
+        json={"session_id": "   ", "message": "Halo min"},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"]["error_code"] == "INVALID_INPUT"
+
+
+def test_message_exceeds_max_length():
+    long_message = "a" * 501
+    response = client.post(
+        "/api/v1/chat",
+        json={"session_id": "test-01", "message": long_message},
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"]["error_code"] == "INVALID_INPUT"
