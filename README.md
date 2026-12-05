@@ -134,4 +134,4 @@ Risiko utama adalah cakupan aturan terhadap parafrasa, schema error Swagger yang
 
 Tim A26-CS181. Fondasi chatbot dikerjakan untuk bagian AI Engineer:
 - Muhammad Enzi Herwi, dengan bantuan Codex untuk audit, implementasi, dokumentasi, dan pengujian.
-- Muhammad Annora Ega Prasetyo, untuk kerangka REST API & Swagger (`RestAPI`), preprocessing data teks Bahasa Indonesia & normalisasi satuan (`Preprocessing-Data-Teks`), validasi input berlapis (`Feat/input-validation`), penanganan error global & logging server (`Feat/Error-handling`), serta unit test otomatis (`pytest`) dengan bantuan Gemini untuk penyusunan kode, pengujian, dan dokumentasi.
+- Muhammad Annora Ega Prasetyo, untuk kerangka REST API & Swagger (`RestAPI`), preprocessing data teks Bahasa Indonesia & normalisasi satuan (`Preprocessing-Data-Teks`), validasi input berlapis (`Feat/input-validation`), penanganan error global & logging server (`Feat/Error-handling`), serta unit test otomatis (`pytest`) dengan bantuan Gemini untuk implementasi, pengujian, dan dokumentasi.
