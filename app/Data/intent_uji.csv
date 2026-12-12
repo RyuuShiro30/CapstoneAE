@@ -1,0 +1,161 @@
+id_teks,teks,intent,id_kelompok,cara_buat,sumber_data,catatan
+IT0641,Bagaimana cara membudidayakan gurame dari kecil sampai besar?,lain_lain,MN054,tulis_manual,sintetis,"Pertanyaan pengetahuan budidaya, bukan tentang produk atau layanan UMKM."
+IT0642,apa di sana menyediakan pepes gurame,tanya_produk,TP-U08,templat,sintetis,produk tidak dijual tetap tanya_produk
+IT0643,Jumlah timbangannya kurang dari kesepakatan waktu membeli,keluhan,MN043,tulis_manual,sintetis,
+IT0644,Harga 4 kg bisa dipaskan sedikit nggak lur?,pemesanan,PM-U07,templat,sintetis,tawar harga untuk pembelian
+IT0645,"Bos aku merasa dirugikan, berat di nota beda dengan timbangan sy",keluhan,KL-U04,templat,sintetis,
+IT0646,"Batalin aja ya bu, ngagk jadi beli",pemesanan,PM-U06,templat,sintetis,membatalkan pesanan
+IT0647,Perjalanan dari sini ke Malang kira-kira berapa jam kak?,lain_lain,LL-U12,templat,sintetis,di luar usaha
+IT0648,rata-rata berat satu ekornya brp gram kak,tanya_produk,TP-U04,templat,sintetis,
+IT0649,"tolong ditanggapi, jumlah ikan pesanan saya tidak lengkap nih",keluhan,KL-U08,templat,sintetis,
+IT0650,gurame paling enak diloah jadi apa sih?,lain_lain,LL-U07,templat,sintetis,topik gurami tetapi bukan tentang usaha
+IT0651,kamu bisa bikinin pantun buat ulang tahun?,lain_lain,LL-U11,templat,sintetis,di luar usaha
+IT0652,Bisa saya pesan sekarang untuk dikirim besok setelah zuhur?,pemesanan,MN030,tulis_manual,sintetis,
+IT0653,Apa kabar hari ini?,lain_lain,MN052,tulis_manual,sintetis,
+IT0654,"batalin aja yaa mas e, ngga jadi beli",pemesanan,PM-U06,templat,sintetis,membatalkan pesanan
+IT0655,Kolamnya daerah mana ya?,tanya_produk,MN004,tulis_manual,sintetis,
+IT0656,infonya stok kosong ya? kira-kira kpaan isi lagi,tanya_produk,TP-U06,templat,sintetis,
+IT0657,lur boleh minta tolong carikan motor bekas yang murah?,lain_lain,LL-U10,templat,sintetis,di luar usaha
+IT0658,Min ikan yg dijual itu masih segar dari kolam atau udah dibekukan?,tanya_produk,TP-U09,templat,sintetis,
+IT0659,rata-rata berat satu ekornya brp gram mas e?,tanya_produk,TP-U04,templat,sintetis,
+IT0660,pagi! Semoga usaha hari ini rame ya,lain_lain,MN046,tulis_manual,sintetis,
+IT0661,Pak pesanan tadi apakah dah diproses?,pemesanan,PM-U09,templat,sintetis,status pesanan dengan nada netral = pemesanan
+IT0662,lur harga yang tertera itu sudah harga pas atau masih bisa kurang?,tanya_produk,TP-U11,templat,sintetis,kebijakan tawar tanpa jumlah = tanya_produk
+IT0663,Pesanan yang tadi tolong dibatalkan dulu ya,pemesanan,MN021,tulis_manual,sintetis,
+IT0664,Terima kasih banyak atas infonya,lain_lain,LL-U01,templat,sintetis,
+IT0665,"Sudah menunggu lama, tetapi ikan pesanannya belum juga diantar",keluhan,MN040,tulis_manual,sintetis,
+IT0666,"Kalo pesan buat Sabtu, caranya gmn ya?",pemesanan,MN019,tulis_manual,sintetis,
+IT0667,gan boleh minta tolong carikan kipas angin yang murah?,lain_lain,LL-U10,templat,sintetis,di luar usaha
+IT0668,"Kalau ambil 5 kg sekaligus, harganya bisa nego sedikit?",pemesanan,MN025,tulis_manual,sintetis,Tawar-menawar untuk pembelian ditangani pemilik; label pemesanan.
+IT0669,"Sangat tidak puas, order dari minggu lalu tidak ada kabar sama sekali",keluhan,KL-U06,templat,sintetis,
+IT0670,selamat siang semuanya,lain_lain,LL-U06,templat,sintetis,
+IT0671,wkwk lucu jg,lain_lain,MN059,tulis_manual,sintetis,
+IT0672,Ada resep gurame goreng yg gampang ga buat di rumah?,lain_lain,MN053,tulis_manual,sintetis,"Pertanyaan resep, bukan tentang produk atau layanan UMKM."
+IT0673,kenapa pengantarannya molor lebih dari dua jam sih,keluhan,KL-U03,templat,sintetis,
+IT0674,Apakah harga per kilonya masih bisa ditawar?,tanya_produk,TP-U10,templat,sintetis,kebijakan tawar tanpa jumlah = tanya_produk
+IT0675,"Untuk pesanan kemarin, sudah diproses belum?",pemesanan,MN024,tulis_manual,sintetis,
+IT0676,Info toko sepatu yang bagus di Jakarta dong,lain_lain,LL-U13,templat,sintetis,di luar usaha
+IT0677,Mau booking gurame untuk diambil hari Jumat,pemesanan,MN027,tulis_manual,sintetis,
+IT0678,Satu kilo biasanya dapat berapa ekor gurame?,tanya_produk,MN008,tulis_manual,sintetis,
+IT0679,"insangnya sduah pucat lur, kayaknya ikan lama",keluhan,KL-U07,templat,sintetis,
+IT0680,asdf qwer zzzz,lain_lain,MN060,tulis_manual,sintetis,
+IT0681,gan kalau 3 kg totalnya jadi berapa rupiah?,tanya_produk,TP-U02,templat,sintetis,"hanya menghitung harga, belum memesan"
+IT0682,kalau ganti oli motor biasanya tiap berapa kilometer,lain_lain,LL-U03,templat,sintetis,di luar usaha
+IT0683,"barang yang sampai tidak sesuai, saya pesan yang sedang dikirim yang kecil",keluhan,KL-U02,templat,sintetis,
+IT0684,"Tolong dicatat ya, 15 ekor untuk diambil hari minggu",pemesanan,PM-U02,templat,sintetis,
+IT0685,"Pak pesenan saya kok blm sampe2 ya, udh nunggu dari tadi",keluhan,MN032,tulis_manual,sintetis,
+IT0686,"permisi, mau tanya rute ke alun-alun lewat mana ya?",lain_lain,LL-U02,templat,sintetis,di luar usaha
+IT0687,Ikan yang dibawa tadi ukurannya jauh lebih kecil dari permintaan,keluhan,MN036,tulis_manual,sintetis,
+IT0688,Kalau hari Minggu stok guramenya tersedia juga?,tanya_produk,MN010,tulis_manual,sintetis,
+IT0689,min kalau 4 kg totalnya jadi berapa rupiah?,tanya_produk,TP-U02,templat,sintetis,"hanya menghitung harga, belum memesan"
+IT0690,"Saya pesan dua kilo, tapi tolong ubah jadi tiga kilo",pemesanan,MN026,tulis_manual,sintetis,
+IT0691,Biaya antarnya ternyata lebih mahal dari kesepakatan awal nih,keluhan,KL-U05,templat,sintetis,
+IT0692,"assalamualaikum, saya mau memesan gurami 3 kg untuk lebaran",pemesanan,PM-U01,templat,sintetis,
+IT0693,Apaakh harga per kilonya masih bisa ditawar ya?,tanya_produk,TP-U10,templat,sintetis,kebijakan tawar tanpa jumlah = tanya_produk
+IT0694,"min tolong dicatat ya, 15 ekor untuk diambil hari sabtu",pemesanan,PM-U02,templat,sintetis,
+IT0695,"permisi, mo tanya rute ke alun-alun lweat mana ya",lain_lain,LL-U02,templat,sintetis,di luar usaha
+IT0696,boleh tahu alamat lengkap kolamnya??,tanya_produk,TP-U07,templat,sintetis,
+IT0697,"pak kurang profesional, janjinya diantar tadi siang tapi tidak datang",keluhan,KL-U09,templat,sintetis,
+IT0698,Kalo COD kena ongkir lg ga?,tanya_produk,MN007,tulis_manual,sintetis,
+IT0699,Buka sampai jam berapa kalau mau datang langsung?,tanya_produk,MN005,tulis_manual,sintetis,
+IT0700,makasi banyak atas infonya,lain_lain,LL-U01,templat,sintetis,
+IT0701,"Kemarin ikannya kecil bgt, skrg mau pesen 2 kg lg",keluhan,MN041,tulis_manual,sintetis,Memuat keluhan dan maksud memesan; keluhan memiliki prioritas tertinggi.
+IT0702,Minimal pembelian ikan gurame berapa kilo?,tanya_produk,MN009,tulis_manual,sintetis,
+IT0703,Cuaca Jakarta hari ini panas atau hujan?,lain_lain,MN055,tulis_manual,sintetis,
+IT0704,"Harga 1,5 kg bisa dipaskan sedikit nggak ya",pemesanan,PM-U07,templat,sintetis,tawar harga untuk pembelian
+IT0705,"Saya mau order lagi, tapi pengiriman sebelumnya terlambat cukup lama",keluhan,MN042,tulis_manual,sintetis,Memuat maksud memesan dan keluhan atas kejadian sebelumnya; keluhan diprioritaskan.
+IT0706,"Halo min, semoga harinya menyenangkan!",lain_lain,MN047,tulis_manual,sintetis,
+IT0707,"Ongkirnya kok beda dari kesepakatan awal, ya?",keluhan,MN035,tulis_manual,sintetis,
+IT0708,"bos saya merasa dirugikan, berat di nota beda dengan timbangan saya",keluhan,KL-U04,templat,sintetis,
+IT0709,"Assalamualaikum min, gurame masih ada ga hari ini?",tanya_produk,MN015,tulis_manual,sintetis,
+IT0710,boleh tahu alamat lengkap kolamnya nggih?,tanya_produk,TP-U07,templat,sintetis,
+IT0711,Berat gurame yang datang tidak sesuai dengan yang saya pesan,keluhan,MN033,tulis_manual,sintetis,
+IT0712,"assalamualaikum, sy mau memesan gurami 3 kilo untuk warung makan",pemesanan,PM-U01,templat,sintetis,
+IT0713,"Min mau pesen gurame 2 kilo, bisa dianter ga?",pemesanan,MN016,tulis_manual,sintetis,
+IT0714,kamu manusia atau robot?,lain_lain,LL-U08,templat,sintetis,
+IT0715,gurame paling enak diolah jadi apa sih?,lain_lain,LL-U07,templat,sintetis,topik gurami tetapi bukan tentang usaha
+IT0716,"Baik, noted. Terima kasih ya",lain_lain,MN051,tulis_manual,sintetis,
+IT0717,"Sudah fix yaa mas e, 2 kilo dikirim pakai COD",pemesanan,PM-U04,templat,sintetis,
+IT0718,"Saya mau order, apakah perlu kasih nama dan alamat dulu?",pemesanan,MN023,tulis_manual,sintetis,
+IT0719,"Barang yang sampai tdk sesuai, saya pesan yang besar dikirim yang kecil",keluhan,KL-U02,templat,sintetis,
+IT0720,Ada tips merawat motor supaya irit bensin?,lain_lain,MN056,tulis_manual,sintetis,
+IT0721,Bisa dianter ke rumah atau harus ambil sendiri?,tanya_produk,MN006,tulis_manual,sintetis,
+IT0722,kenapa pengantaranyna molor lebih dari dua jam?,keluhan,KL-U03,templat,sintetis,
+IT0723,"Permisi, gurami konusmsi masih tersedia hari ini ya",tanya_produk,TP-U01,templat,sintetis,
+IT0724,"sangat tdk puas, order dari tadi pagi gak ada kabar sama sekali",keluhan,KL-U06,templat,sintetis,
+IT0725,infonya stok kosong yaa? kira-kira kapan isi lagi,tanya_produk,TP-U06,templat,sintetis,
+IT0726,"Isnangnya udh pucat gan, kayaknya ikan lama nih",keluhan,KL-U07,templat,sintetis,
+IT0727,"Saya pesan untuk diantar, tetapi sampai sekarang belum ada kabar dan barang belum diterima",keluhan,MN045,tulis_manual,sintetis,
+IT0728,perjalanan dari sini ke kediri kira-kira berapa jam?,lain_lain,LL-U12,templat,sintetis,di luar usaha
+IT0729,Gan ikan yang dijual itu masih segar dari kolam atau udh dibekukan nggih?,tanya_produk,TP-U09,templat,sintetis,
+IT0730,Besok saya ada tugas kuliah tentang basis data,lain_lain,MN058,tulis_manual,sintetis,
+IT0731,"Titip pesanan gurami sekilo, anatr ke rumah saya di Bandar Kedungmulyo",pemesanan,PM-U08,templat,sintetis,
+IT0732,Ada jual bibit gurami untuk mulai budidaya?,tanya_produk,MN011,tulis_manual,sintetis,Menanyakan produk yang tidak dijual; tetap pertanyaan produk.
+IT0733,harga 1 kilo bisa dipaskan sedikit nggak?,pemesanan,PM-U07,templat,sintetis,tawar harga untuk pembelian
+IT0734,biaya antarnya ternyata lebih mahal dari kesepkaatan awal,keluhan,KL-U05,templat,sintetis,
+IT0735,Mau ambil tiga ekor besok pagi. Pesannya lewat sini saja?,pemesanan,MN017,tulis_manual,sintetis,
+IT0736,"kurang profesional, janjinya diantar kemarin tapi tdk datang",keluhan,KL-U09,templat,sintetis,
+IT0737,Kalau ganti oli motor biasanya tiap brp kilometer,lain_lain,LL-U03,templat,sintetis,di luar usaha
+IT0738,Bagaimana prosedurnya kalo mau beli lewat chat ini nggih?,pemesanan,PM-U03,templat,sintetis,menanyakan cara memesan = pemesanan
+IT0739,Tolong jelaskan apa itu machine learning,lain_lain,MN057,tulis_manual,sintetis,
+IT0740,Boleh saya order 2kg untuk pagi ini? nanti saya jemput sendiri,pemesanan,PM-U05,templat,sintetis,
+IT0741,Info toko beras yang bagus di Jakarta donk,lain_lain,LL-U13,templat,sintetis,di luar usaha
+IT0742,"selain gurami, tersedia bawal??",tanya_produk,TP-U05,templat,sintetis,produk tidak dijual tetap tanya_produk
+IT0743,Cara ordernya gimana min? blm pernah beli di sini,pemesanan,MN028,tulis_manual,sintetis,Menanyakan cara memesan; diarahkan ke alur pemesanan.
+IT0744,"insangnya sudah pucat lur, kayaknya ikan lama",keluhan,KL-U07,templat,sintetis,
+IT0745,"mas e saya merasa dirugikan, beart di nota beda dengan timbangan saya",keluhan,KL-U04,templat,sintetis,
+IT0746,"mohon maaf mas e, gurami yg sy terima tadi sudah tidak bergerak",keluhan,KL-U01,templat,sintetis,
+IT0747,"selain gurami, tersedia ikan mas?",tanya_produk,TP-U05,templat,sintetis,produk tidak dijual tetap tanya_produk
+IT0748,Rata-rata berat satu ekornya berapa gram min,tanya_produk,TP-U04,templat,sintetis,
+IT0749,"bu tolong dicatat ya, 8 ekor untuk diambil hari minggu",pemesanan,PM-U02,templat,sintetis,
+IT0750,"Selain gurame, di sini jual ikan lele juga?",tanya_produk,MN012,tulis_manual,sintetis,Menanyakan produk yang tidak dijual; tetap pertanyaan produk.
+IT0751,"titip pesanan gurami 2,5 kg, antar ke rumah saya di bandar kedungmulyo",pemesanan,PM-U08,templat,sintetis,
+IT0752,Saya chat dari pagi tp blm dibales jg,keluhan,MN037,tulis_manual,sintetis,
+IT0753,"sudah fix ya min, 3 kg dikirim pakai cod",pemesanan,PM-U04,templat,sintetis,
+IT0754,"Pesanan saya salah, yang datang bukan jumlah yang diminta",keluhan,MN039,tulis_manual,sintetis,
+IT0755,Qwerty zxcv,lain_lain,LL-U05,templat,sintetis,teks acak
+IT0756,bagaimana prosedurnya klo mau beli lewat chat ini?,pemesanan,PM-U03,templat,sintetis,menanyakan cara memesan = pemesanan
+IT0757,Resep ayam gorneg kremes dong,lain_lain,LL-U04,templat,sintetis,di luar usaha
+IT0758,Selmaat siang semuanya,lain_lain,LL-U06,templat,sintetis,
+IT0759,Lur klaau sekilo totalnya jadi berapa rupiah?,tanya_produk,TP-U02,templat,sintetis,"hanya menghitung harga, belum memesan"
+IT0760,apa di sana menyediakan ppees gurame?,tanya_produk,TP-U08,templat,sintetis,produk tidak dijual tetap tanya_produk
+IT0761,"mohon maaf min, gurami yang saya terima tadi sudah tidak bergerak",keluhan,KL-U01,templat,sintetis,
+IT0762,"titip pesanan gurami satu setengah kilo, antar ke rumah saya di mojoagung",pemesanan,PM-U08,templat,sintetis,
+IT0763,"tlg ditanggapi, jumlah ikan pesanan sy tdk lengkap",keluhan,KL-U08,templat,sintetis,
+IT0764,Min ikan yg kemarin saya terima kurang fresh nih,keluhan,MN031,tulis_manual,sintetis,
+IT0765,harga yg tertera itu udah harga pas atau masih bisa kurang,tanya_produk,TP-U11,templat,sintetis,kebijakan tawar tanpa jumlah = tanya_produk
+IT0766,Bisa booking 5 kg buat acara keluarga minggu depan ga?,pemesanan,MN022,tulis_manual,sintetis,
+IT0767,"Oke, saya fix beli 1,5 kg dan ambil langsung ke kolam",pemesanan,MN029,tulis_manual,sintetis,
+IT0768,"Saya pesan tiga ekor, tapi yang diterima cuma dua",keluhan,MN034,tulis_manual,sintetis,
+IT0769,"Maaf, ikan yang saya ambil tadi ternyata kondisinya tidak segar",keluhan,MN044,tulis_manual,sintetis,
+IT0770,Tolong catat pesanan saya 4 kg untuk diambil sore,pemesanan,MN018,tulis_manual,sintetis,
+IT0771,"Saya jadi ambil sendiri, bukan COD. Bisa ubah pesanan?",pemesanan,MN020,tulis_manual,sintetis,
+IT0772,Ada menu gurame bakar atau gurame asam manis yang sudah matang?,tanya_produk,MN013,tulis_manual,sintetis,Menanyakan produk olahan yang tidak dijual; tetap pertanyaan produk.
+IT0773,"min, harga gurame konsumsi dihitung per kilo atau per ekor?",tanya_produk,MN001,tulis_manual,sintetis,
+IT0774,Kamu bisa bikinin pantun buat pernikahan?,lain_lain,LL-U11,templat,sintetis,di luar usaha
+IT0775,Pengiriamn ke daerah Mojoagung dikenai biaya tambahan tidak?,tanya_produk,TP-U03,templat,sintetis,
+IT0776,boleh saya order 5 kg utnuk nanti sore? nanti saya jemput sendiri,pemesanan,PM-U05,templat,sintetis,
+IT0777,Kalau beli ikannya bisa minta dibersihkan dulu?,tanya_produk,MN003,tulis_manual,sintetis,
+IT0778,"barang yang sampai tidak sesuai, saya pesan yang 3 ekor seiklo dikirim yang kecil nih",keluhan,KL-U02,templat,sintetis,
+IT0779,Qwetry zxcv,lain_lain,LL-U05,templat,sintetis,teks acak
+IT0780,"Kalau ikannya dibersihkan, apakah ada biaya jasanya?",tanya_produk,MN014,tulis_manual,sintetis,Pertanyaan layanan pembersihan; biaya tidak boleh dikarang.
+IT0781,"gan sehat selalu ya, sukses usahanya",lain_lain,LL-U09,templat,sintetis,
+IT0782,"Mohon maaf, gurami yang aku terima tadi sudah tidak bergerak nih",keluhan,KL-U01,templat,sintetis,
+IT0783,pengiriman ke daerah diwek dikenai biaya tambahan tidak,tanya_produk,TP-U03,templat,sintetis,
+IT0784,"gan kurang profesional, janjinya diantar tadi pagi tapi tidak datang",keluhan,KL-U09,templat,sintetis,
+IT0785,Boelh aku order 1 kg untuk besok pagi? nanti sy jemput sendiri nggih,pemesanan,PM-U05,templat,sintetis,
+IT0786,"Permisi, gurami konsumsi masih tersedia hari ini ya",tanya_produk,TP-U01,templat,sintetis,
+IT0787,"Wah, pelayanannya ramah sekali",lain_lain,MN049,tulis_manual,sintetis,
+IT0788,"batalin aja ya mas e, nggak jadi beli",pemesanan,PM-U06,templat,sintetis,membatalkan pesanan
+IT0789,Makasih banyak ya infonya,lain_lain,MN048,tulis_manual,sintetis,
+IT0790,"min sehat selalu ya, sukses usahanya",lain_lain,LL-U09,templat,sintetis,
+IT0791,"Guramenya sampai dalam keadaan lemas, mohon dicek",keluhan,MN038,tulis_manual,sintetis,
+IT0792,"Mantap, sukses terus untuk usahanya!",lain_lain,MN050,tulis_manual,sintetis,
+IT0793,"mohon maaf, gurami yg saya terima tadi dah tdk bergerak nih",keluhan,KL-U01,templat,sintetis,
+IT0794,"assalamualaikum, sy mo memesan gurami 5 kilo untuk warung makan nggih",pemesanan,PM-U01,templat,sintetis,
+IT0795,"udah fix ya pak, 2 kg dikirim pakai cod",pemesanan,PM-U04,templat,sintetis,
+IT0796,"sangat tidak puas, order dari kemarin sore tidak ada kabar sama sekali",keluhan,KL-U06,templat,sintetis,
+IT0797,resep ayam goreng kremes dong,lain_lain,LL-U04,templat,sintetis,di luar usaha
+IT0798,Masih ada stok gurame ukuran konsumsi?,tanya_produk,MN002,tulis_manual,sintetis,
+IT0799,pesanan tadi apakah sudah diproses,pemesanan,PM-U09,templat,sintetis,status pesanan dengan nada netral = pemesanan
+IT0800,pengiriman ke daerah bandar kedungmulyo dikenai biaya tambahan tidak?,tanya_produk,TP-U03,templat,sintetis,

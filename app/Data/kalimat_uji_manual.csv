@@ -1,0 +1,61 @@
+id_teks,teks,intent,id_kelompok,cara_buat,sumber_data,catatan
+MN001,"min, harga gurame konsumsi dihitung per kilo atau per ekor?",tanya_produk,MN001,tulis_manual,sintetis,
+MN002,Masih ada stok gurame ukuran konsumsi?,tanya_produk,MN002,tulis_manual,sintetis,
+MN003,Kalau beli ikannya bisa minta dibersihkan dulu?,tanya_produk,MN003,tulis_manual,sintetis,
+MN004,Kolamnya daerah mana ya?,tanya_produk,MN004,tulis_manual,sintetis,
+MN005,Buka sampai jam berapa kalau mau datang langsung?,tanya_produk,MN005,tulis_manual,sintetis,
+MN006,Bisa dianter ke rumah atau harus ambil sendiri?,tanya_produk,MN006,tulis_manual,sintetis,
+MN007,Kalo COD kena ongkir lg ga?,tanya_produk,MN007,tulis_manual,sintetis,
+MN008,Satu kilo biasanya dapat berapa ekor gurame?,tanya_produk,MN008,tulis_manual,sintetis,
+MN009,Minimal pembelian ikan gurame berapa kilo?,tanya_produk,MN009,tulis_manual,sintetis,
+MN010,Kalau hari Minggu stok guramenya tersedia juga?,tanya_produk,MN010,tulis_manual,sintetis,
+MN011,Ada jual bibit gurami untuk mulai budidaya?,tanya_produk,MN011,tulis_manual,sintetis,Menanyakan produk yang tidak dijual; tetap pertanyaan produk.
+MN012,"Selain gurame, di sini jual ikan lele juga?",tanya_produk,MN012,tulis_manual,sintetis,Menanyakan produk yang tidak dijual; tetap pertanyaan produk.
+MN013,Ada menu gurame bakar atau gurame asam manis yang sudah matang?,tanya_produk,MN013,tulis_manual,sintetis,Menanyakan produk olahan yang tidak dijual; tetap pertanyaan produk.
+MN014,"Kalau ikannya dibersihkan, apakah ada biaya jasanya?",tanya_produk,MN014,tulis_manual,sintetis,Pertanyaan layanan pembersihan; biaya tidak boleh dikarang.
+MN015,"Assalamualaikum min, gurame masih ada ga hari ini?",tanya_produk,MN015,tulis_manual,sintetis,
+MN016,"Min mau pesen gurame 2 kilo, bisa dianter ga?",pemesanan,MN016,tulis_manual,sintetis,
+MN017,Mau ambil tiga ekor besok pagi. Pesannya lewat sini saja?,pemesanan,MN017,tulis_manual,sintetis,
+MN018,Tolong catat pesanan saya 4 kg untuk diambil sore,pemesanan,MN018,tulis_manual,sintetis,
+MN019,"Kalo pesan buat Sabtu, caranya gmn ya?",pemesanan,MN019,tulis_manual,sintetis,
+MN020,"Saya jadi ambil sendiri, bukan COD. Bisa ubah pesanan?",pemesanan,MN020,tulis_manual,sintetis,
+MN021,Pesanan yang tadi tolong dibatalkan dulu ya,pemesanan,MN021,tulis_manual,sintetis,
+MN022,Bisa booking 5 kg buat acara keluarga minggu depan ga?,pemesanan,MN022,tulis_manual,sintetis,
+MN023,"Saya mau order, apakah perlu kasih nama dan alamat dulu?",pemesanan,MN023,tulis_manual,sintetis,
+MN024,"Untuk pesanan kemarin, sudah diproses belum?",pemesanan,MN024,tulis_manual,sintetis,
+MN025,"Kalau ambil 5 kg sekaligus, harganya bisa nego sedikit?",pemesanan,MN025,tulis_manual,sintetis,Tawar-menawar untuk pembelian ditangani pemilik; label pemesanan.
+MN026,"Saya pesan dua kilo, tapi tolong ubah jadi tiga kilo",pemesanan,MN026,tulis_manual,sintetis,
+MN027,Mau booking gurame untuk diambil hari Jumat,pemesanan,MN027,tulis_manual,sintetis,
+MN028,Cara ordernya gimana min? blm pernah beli di sini,pemesanan,MN028,tulis_manual,sintetis,Menanyakan cara memesan; diarahkan ke alur pemesanan.
+MN029,"Oke, saya fix beli 1,5 kg dan ambil langsung ke kolam",pemesanan,MN029,tulis_manual,sintetis,
+MN030,Bisa saya pesan sekarang untuk dikirim besok setelah zuhur?,pemesanan,MN030,tulis_manual,sintetis,
+MN031,Min ikan yg kemarin saya terima kurang fresh nih,keluhan,MN031,tulis_manual,sintetis,
+MN032,"Pak pesenan saya kok blm sampe2 ya, udh nunggu dari tadi",keluhan,MN032,tulis_manual,sintetis,
+MN033,Berat gurame yang datang tidak sesuai dengan yang saya pesan,keluhan,MN033,tulis_manual,sintetis,
+MN034,"Saya pesan tiga ekor, tapi yang diterima cuma dua",keluhan,MN034,tulis_manual,sintetis,
+MN035,"Ongkirnya kok beda dari kesepakatan awal, ya?",keluhan,MN035,tulis_manual,sintetis,
+MN036,Ikan yang dibawa tadi ukurannya jauh lebih kecil dari permintaan,keluhan,MN036,tulis_manual,sintetis,
+MN037,Saya chat dari pagi tp blm dibales jg,keluhan,MN037,tulis_manual,sintetis,
+MN038,"Guramenya sampai dalam keadaan lemas, mohon dicek",keluhan,MN038,tulis_manual,sintetis,
+MN039,"Pesanan saya salah, yang datang bukan jumlah yang diminta",keluhan,MN039,tulis_manual,sintetis,
+MN040,"Sudah menunggu lama, tetapi ikan pesanannya belum juga diantar",keluhan,MN040,tulis_manual,sintetis,
+MN041,"Kemarin ikannya kecil bgt, skrg mau pesen 2 kg lg",keluhan,MN041,tulis_manual,sintetis,Memuat keluhan dan maksud memesan; keluhan memiliki prioritas tertinggi.
+MN042,"Saya mau order lagi, tapi pengiriman sebelumnya terlambat cukup lama",keluhan,MN042,tulis_manual,sintetis,Memuat maksud memesan dan keluhan atas kejadian sebelumnya; keluhan diprioritaskan.
+MN043,Jumlah timbangannya kurang dari kesepakatan waktu membeli,keluhan,MN043,tulis_manual,sintetis,
+MN044,"Maaf, ikan yang saya ambil tadi ternyata kondisinya tidak segar",keluhan,MN044,tulis_manual,sintetis,
+MN045,"Saya pesan untuk diantar, tetapi sampai sekarang belum ada kabar dan barang belum diterima",keluhan,MN045,tulis_manual,sintetis,
+MN046,pagi! Semoga usaha hari ini rame ya,lain_lain,MN046,tulis_manual,sintetis,
+MN047,"Halo min, semoga harinya menyenangkan!",lain_lain,MN047,tulis_manual,sintetis,
+MN048,Makasih banyak ya infonya,lain_lain,MN048,tulis_manual,sintetis,
+MN049,"Wah, pelayanannya ramah sekali",lain_lain,MN049,tulis_manual,sintetis,
+MN050,"Mantap, sukses terus untuk usahanya!",lain_lain,MN050,tulis_manual,sintetis,
+MN051,"Baik, noted. Terima kasih ya",lain_lain,MN051,tulis_manual,sintetis,
+MN052,Apa kabar hari ini?,lain_lain,MN052,tulis_manual,sintetis,
+MN053,Ada resep gurame goreng yg gampang ga buat di rumah?,lain_lain,MN053,tulis_manual,sintetis,"Pertanyaan resep, bukan tentang produk atau layanan UMKM."
+MN054,Bagaimana cara membudidayakan gurame dari kecil sampai besar?,lain_lain,MN054,tulis_manual,sintetis,"Pertanyaan pengetahuan budidaya, bukan tentang produk atau layanan UMKM."
+MN055,Cuaca Jakarta hari ini panas atau hujan?,lain_lain,MN055,tulis_manual,sintetis,
+MN056,Ada tips merawat motor supaya irit bensin?,lain_lain,MN056,tulis_manual,sintetis,
+MN057,Tolong jelaskan apa itu machine learning,lain_lain,MN057,tulis_manual,sintetis,
+MN058,Besok saya ada tugas kuliah tentang basis data,lain_lain,MN058,tulis_manual,sintetis,
+MN059,wkwk lucu jg,lain_lain,MN059,tulis_manual,sintetis,
+MN060,asdf qwer zzzz,lain_lain,MN060,tulis_manual,sintetis,
