@@ -110,3 +110,23 @@ class RuleBasedIntentClassifier:
             if re.fullmatch(pattern, text):
                 return IntentPrediction(intent)
         return IntentPrediction(Intent.OUT_OF_SCOPE)
+
+
+LEGACY_TO_OFFICIAL_INTENT: dict[str, str] = {
+    Intent.PRODUCT.value: "tanya_produk",
+    Intent.PRICE.value: "tanya_produk",
+    Intent.STOCK.value: "tanya_produk",
+    Intent.POLICY.value: "tanya_produk",
+    Intent.ORDER.value: "pemesanan",
+    Intent.COMPLAINT.value: "keluhan",
+    Intent.GREETING.value: "lain_lain",
+    Intent.OUT_OF_SCOPE.value: "lain_lain",
+}
+
+
+def to_official_intent(intent_label: str) -> str:
+    """Memetakan label intent lama (8 kelas) ke label dataset final (4 kelas)."""
+    cleaned = intent_label.strip().lower()
+    if cleaned in {"tanya_produk", "pemesanan", "keluhan", "lain_lain"}:
+        return cleaned
+    return LEGACY_TO_OFFICIAL_INTENT.get(cleaned, "lain_lain")

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from typing import Any
+from app.ai.guardrails import should_refuse
 from app.ai.intent_router import decide_route
 from app.ai.model_registry import IntentPredictor, load_intent_predictor
 from app.ai.rag_pipeline import BoundedProductRAG
@@ -32,7 +33,7 @@ class PipelineResult:
 
 
 class ChatbotPipelineOrchestrator:
-    """Kerangka orkestrasi end-to-end: Model Intent -> Router -> Bounded RAG -> WhatsApp."""
+    """Kerangka orkestrasi end-to-end: Guardrails -> Model Intent -> Router -> Bounded RAG -> WhatsApp."""
 
     def __init__(
         self,
@@ -47,6 +48,22 @@ class ChatbotPipelineOrchestrator:
         self.whatsapp_number = whatsapp_number
 
     async def process(self, user_message: str) -> PipelineResult:
+        # 0. Filter keamanan & anti prompt-injection sebelum menyentuh model/RAG
+        if should_refuse(user_message):
+            return PipelineResult(
+                status="success",
+                intent="lain_lain",
+                confidence=1.0,
+                model_backend="guardrail",
+                reply=(
+                    "Maaf, saya tidak dapat memproses permintaan tersebut. "
+                    "Saya hanya membantu informasi produk, pemesanan, dan layanan "
+                    "ikan gurami konsumsi Mang Ujang."
+                ),
+                redirect_whatsapp=False,
+                whatsapp=None,
+            )
+
         # 1. Prediksi intent (otomatis memakai model di models/ atau placeholder)
         prediction = self.predictor.predict(user_message)
 
