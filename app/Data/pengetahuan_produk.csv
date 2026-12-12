@@ -1,0 +1,21 @@
+id_info,topik,teks,nilai,satuan,jenis,sumber_data,ref_sumber,tanggal_update
+PI001,produk_dijual,"Mang Ujang hanya menjual ikan gurami konsumsi, dijual per kilogram.",gurami konsumsi,,tetap,asli,"Interview dan Use Case UMKM (wawancara 23 Okt 2026); jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
+PI002,produk_tidak_dijual,Mang Ujang tidak menjual bibit atau benih gurami.,tidak menjual bibit,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
+PI003,produk_tidak_dijual,Mang Ujang tidak menjual gurami olahan; yang dijual hanya ikan gurami konsumsi.,tidak ada olahan,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
+PI004,pembersihan,Ikan bisa dibersihkan. Biaya membersihkan tidak disebutkan; tanyakan langsung ke pemilik lewat WhatsApp.,bisa dibersihkan,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
+PI005,ukuran,Ukuran ikan yang biasa dijual sekitar 3–4 ekor per kilogram.,3-4,ekor/kg,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
+PI006,cara_pengambilan,"Pembeli bisa memilih ambil langsung di lokasi, COD (bayar di tempat), atau diantar ke rumah.",lokasi;cod;antar,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
+PI007,biaya_cod_antar,Pembelian dengan COD atau diantar ke rumah dikenakan biaya tambahan (ongkir). Besarannya tidak disebutkan; dikonfirmasi pemilik lewat WhatsApp.,ada biaya tambahan,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
+PI008,harga_pasar,"Harga per kilogram mengikuti harga pasar gurami, jadi bisa berubah.",mengikuti harga pasar,,tetap,asli,"jawaban UMKM melalui PIC tim, 27 Nov 2026",2026-11-27
+PI009,tawar_harga,Harga bisa ditawar langsung dengan pemilik lewat WhatsApp.,bisa ditawar,,tetap,asli,"Interview dan Use Case UMKM (wawancara 23 Okt 2026); transkrip wawancara 23 Okt 2026 menit 22:17, dikonfirmasi UMKM",2026-10-23
+PI010,waktu_tersedia,Ikan biasanya tersedia menjelang hari-hari istimewa seperti Tahun Baru dan hari raya.,menjelang hari-hari istimewa seperti Tahun Baru dan hari raya,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
+PI011,cara_pemesanan,Pemesanan dan pertanyaan lebih lanjut dilayani pemilik lewat WhatsApp.,WhatsApp,,tetap,asli,Interview dan Use Case UMKM (wawancara 23 Okt 2026),2026-10-23
+PI012,nama_produk,Produk yang ditampilkan di web: Ikan Gurame Segar (gurame konsumsi dari kolam sendiri).,Ikan Gurame Segar,,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM",2026-12-23
+PI013,harga,Harga saat ini Rp47.500 per kilogram.,47500,Rp/kg,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM",2026-12-23
+PI014,rata_ikan_per_kg,"Rata-rata ikan yang sedang dijual sekitar 3,9 ekor per kilogram.",3.9,ekor/kg,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM",2026-12-23
+PI015,stok,"Stok siap jual saat ini 23,02 kg (sekitar 86 ekor).",23.02,kg,berubah,sintetis,"saldo terakhir data demo web (data/sintetis/mutasi_stok.csv), contoh, bukan data UMKM",2026-12-23
+PI016,stok,Jumlah ikan di stok siap jual saat ini sekitar 86 ekor.,86,ekor,berubah,sintetis,"saldo terakhir data demo web (data/sintetis/mutasi_stok.csv), contoh, bukan data UMKM",2026-12-23
+PI017,minimal_pemesanan,"Pemesanan minimal 1,00 kg.",1.00,kg,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM",2026-12-23
+PI018,lokasi,"Lokasi usaha: Kabupaten Jombang, Jawa Timur.","Kabupaten Jombang, Jawa Timur",,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM; nilai sesuai informasi PIC tim",2026-12-23
+PI019,kontak,Nomor WhatsApp: 6281234567890.,6281234567890,,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM; nomor contoh, bukan nomor PIC",2026-12-23
+PI020,jam_operasional,"Jam operasional: Senin–Minggu, 07.00–17.00 WIB.","Senin–Minggu, 07.00–17.00 WIB",,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM; contoh, tidak pernah disebut UMKM",2026-12-23
