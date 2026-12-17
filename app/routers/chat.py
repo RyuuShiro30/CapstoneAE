@@ -53,6 +53,7 @@ def validate_chat_input(payload: ChatRequest) -> str:
 @router.post(
     "/chat",
     response_model=ChatResponse,
+    response_model_exclude_none=True,
     responses={
         400: {"model": ErrorResponse},
         503: {"model": ErrorResponse},

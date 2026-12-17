@@ -1,6 +1,6 @@
 from typing import Optional
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class ChatRequest(BaseModel):
@@ -22,10 +22,19 @@ class ChatRequest(BaseModel):
 
 
 class ChatResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     status: str = "success"
     intent: str = Field(..., examples=["tanya_produk"])
     reply: str = Field(..., examples=["Ikan gurame konsumsi dijual per kilogram."])
     redirect_whatsapp: bool = False
+    whatsapp_url: Optional[str] = Field(
+        default=None,
+        examples=["https://wa.me/6281234567890?text=Halo%20Mang%20Ujang..."],
+    )
+    whatsapp_message: Optional[str] = None
+    confidence: Optional[float] = Field(default=None, examples=[0.9612])
+    model_backend: Optional[str] = Field(default=None, examples=["bert"])
 
 
 class ErrorResponse(BaseModel):

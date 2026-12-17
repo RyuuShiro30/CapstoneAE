@@ -12,3 +12,4 @@ __pycache__/
 # Trained model artifacts
 models/*
 !models/.gitkeep
+models/intent_model/

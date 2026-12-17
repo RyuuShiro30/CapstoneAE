@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from collections.abc import Awaitable
 from dataclasses import dataclass
 from typing import TypeVar
@@ -14,9 +15,19 @@ from app.ai.guardrails import should_refuse
 from app.ai.intent import Intent, IntentClassifier, RuleBasedIntentClassifier
 from app.core.config import Settings
 from app.integrations.catalog import CatalogReader
+from app.services.pipeline_orchestrator import (
+    ChatbotPipelineOrchestrator,
+    create_default_orchestrator,
+)
 
 logger = logging.getLogger(__name__)
 T = TypeVar("T")
+
+ALLOWED_LEGACY_INTENTS = {"tanya_produk", "pemesanan", "keluhan"}
+
+
+def _is_env_enabled(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -24,6 +35,10 @@ class ChatResult:
     intent: str
     reply: str
     redirect_whatsapp: bool = False
+    whatsapp_url: str | None = None
+    whatsapp_message: str | None = None
+    confidence: float | None = None
+    model_backend: str | None = None
 
 
 PRODUCT_REPLY = (
@@ -87,6 +102,7 @@ class ChatService:
         catalog: CatalogReader | None = None,
         retriever: KnowledgeRetriever | None = None,
         generation: GenerationProvider | None = None,
+        orchestrator: ChatbotPipelineOrchestrator | None = None,
     ) -> None:
         self.settings = settings
         self.classifier = (
@@ -96,8 +112,22 @@ class ChatService:
         self.retriever = retriever
         self.generation = generation
 
+        has_legacy_adapter = any(
+            adapter is not None
+            for adapter in (classifier, catalog, retriever, generation)
+        )
+        if orchestrator is not None:
+            self.orchestrator: ChatbotPipelineOrchestrator | None = orchestrator
+        elif not has_legacy_adapter and _is_env_enabled("CHAT_USE_ORCHESTRATOR"):
+            self.orchestrator = create_default_orchestrator()
+        else:
+            self.orchestrator = None
+
     async def respond(self, message: str) -> ChatResult:
         """Return a public reply for a single, stateless customer message."""
+        if self.orchestrator is not None:
+            return await self._respond_with_orchestrator(message)
+
         if should_refuse(message):
             return RESPONSES[Intent.OUT_OF_SCOPE]
 
@@ -116,6 +146,53 @@ class ChatService:
         if intent in {Intent.PRICE, Intent.STOCK} and self.catalog is not None:
             return await self._respond_from_catalog(intent, self.catalog)
         return RESPONSES[intent]
+
+    async def _respond_with_orchestrator(self, message: str) -> ChatResult:
+        assert self.orchestrator is not None
+        # Beri ruang waktu lebih longgar dari external_timeout_seconds agar fallback RAG
+        # tetap berjalan saat LLM API butuh waktu hingga LLM_TIMEOUT_SEC.
+        orchestrator_timeout = max(
+            self.settings.external_timeout_seconds,
+            float(os.getenv("LLM_TIMEOUT_SEC") or "8") + 3.0,
+        )
+        pipeline_result = await self._within_budget(
+            self.orchestrator.process(message),
+            "orchestrator",
+            timeout=orchestrator_timeout,
+        )
+        if pipeline_result is None:
+            return ChatResult(
+                "tanya_produk",
+                "Maaf, layanan asisten sedang sibuk. Silakan coba lagi sebentar "
+                "atau hubungi pengelola melalui WhatsApp.",
+                True,
+            )
+
+        # Jaga kompatibilitas bila schemas.py baru mengizinkan 3 label intent.
+        # Ubah CHAT_ALLOW_LAIN_LAIN_INTENT=true setelah schemas.py mendukung "lain_lain".
+        intent = pipeline_result.intent
+        if intent not in ALLOWED_LEGACY_INTENTS and not _is_env_enabled(
+            "CHAT_ALLOW_LAIN_LAIN_INTENT"
+        ):
+            intent = "tanya_produk"
+
+        return ChatResult(
+            intent=intent,
+            reply=pipeline_result.reply,
+            redirect_whatsapp=pipeline_result.redirect_whatsapp,
+            whatsapp_url=(
+                pipeline_result.whatsapp.whatsapp_url
+                if pipeline_result.whatsapp
+                else None
+            ),
+            whatsapp_message=(
+                pipeline_result.whatsapp.prefilled_message
+                if pipeline_result.whatsapp
+                else None
+            ),
+            confidence=pipeline_result.confidence,
+            model_backend=pipeline_result.model_backend,
+        )
 
     async def _respond_to_product_question(self, message: str) -> ChatResult:
         replies = APPROVED_PRODUCT_REPLIES
@@ -152,12 +229,17 @@ class ChatService:
                 return ChatResult("tanya_produk", f"Stok gurame {availability}.")
         return RESPONSES[intent]
 
-    async def _within_budget(self, operation: Awaitable[T], component: str) -> T | None:
+    async def _within_budget(
+        self,
+        operation: Awaitable[T],
+        component: str,
+        *,
+        timeout: float | None = None,
+    ) -> T | None:
         # Optional read-only adapters get one attempt. The fallback stays available.
+        budget = self.settings.external_timeout_seconds if timeout is None else timeout
         try:
-            return await asyncio.wait_for(
-                operation, timeout=self.settings.external_timeout_seconds
-            )
+            return await asyncio.wait_for(operation, timeout=budget)
         except TimeoutError:
             logger.warning("Chat %s timed out", component)
         except GenerationQuotaExceeded:
