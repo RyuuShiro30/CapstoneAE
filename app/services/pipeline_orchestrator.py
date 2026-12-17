@@ -13,11 +13,13 @@ from app.ai.model_registry import (
     load_intent_predictor,
 )
 from app.ai.rag_pipeline import (
+    PRODUCT_CSV,
     SIZE_FACT_ID,
     UNSOLD_PRODUCT_IDS,
     BoundedProductRAG,
     faq_ids,
 )
+from app.core.config import is_env_enabled
 from app.core.profiling import measure
 from app.integrations.llm_client import load_llm_client_from_env
 from app.integrations.product_api_client import (
@@ -25,6 +27,7 @@ from app.integrations.product_api_client import (
     ProductSnapshot,
     format_dynamic_answer,
     format_order_reply,
+    load_demo_catalog,
     load_product_api_client_from_env,
     requested_product_fields,
 )
@@ -38,6 +41,7 @@ FIELD_NAMES = {
     "minimal_pemesanan_kg": "minimal pemesanan",
     "alamat": "alamat",
     "jam_operasional": "jam operasional",
+    "nomor_whatsapp": "nomor WhatsApp",
 }
 
 
@@ -75,6 +79,7 @@ class ChatbotPipelineOrchestrator:
         rag: BoundedProductRAG | None = None,
         whatsapp_number: str | None = None,
         product_api: ProductApiClient | None = None,
+        demo_catalog: ProductSnapshot | None = None,
     ) -> None:
         self.predictor = predictor if predictor is not None else load_intent_predictor()
         self.rag = (
@@ -84,6 +89,7 @@ class ChatbotPipelineOrchestrator:
         )
         self.whatsapp_number = whatsapp_number or os.getenv("CHAT_WHATSAPP_NUMBER")
         self.product_api = product_api
+        self.demo_catalog = demo_catalog
 
     async def _product_reply(
         self,
@@ -96,7 +102,7 @@ class ChatbotPipelineOrchestrator:
             return await self.rag.answer(message, fact_ids=ids)
 
         parts = []
-        answer = format_dynamic_answer(message, snapshot)
+        answer = format_dynamic_answer(message, snapshot, fields=fields)
         if answer:
             parts.append(answer)
         missing = {
@@ -104,6 +110,14 @@ class ChatbotPipelineOrchestrator:
             for field in fields
             if snapshot is None or getattr(snapshot, field) is None
         }
+        if "nomor_whatsapp" in missing and self.whatsapp_number:
+            parts.append(f"Bisa langsung WhatsApp kami di {self.whatsapp_number}.")
+            missing.remove("nomor_whatsapp")
+        if missing and self.demo_catalog:
+            demo = format_dynamic_answer(message, self.demo_catalog, fields=missing)
+            if demo:
+                parts.append(demo)
+            missing = {f for f in missing if getattr(self.demo_catalog, f) is None}
         if "rata_ikan_per_kg" in missing:
             # Ukuran rata-rata hasil wawancara tersedia sebagai fakta tetap.
             ids = [*ids, SIZE_FACT_ID]
@@ -113,7 +127,7 @@ class ChatbotPipelineOrchestrator:
         if labels:
             parts.append(
                 f"Saya belum bisa memastikan {' dan '.join(labels)} terbaru. "
-                "Silakan konfirmasi melalui WhatsApp pengelola."
+                "Bisa cek langsung lewat WhatsApp, ya."
             )
         return " ".join(parts)
 
@@ -145,7 +159,7 @@ class ChatbotPipelineOrchestrator:
                 intent="tanya_produk",
                 confidence=1.0,
                 model_backend="rule",
-                reply="Halo! Saya bisa membantu seputar produk dan pemesanan Gurami Konsumsi Mang Ujang.",
+                reply="Halo! Selamat datang di Gurame Mang Ujang, Kak. Mau tanya harga, cek stok, atau langsung pesan?",
                 redirect_whatsapp=False,
                 whatsapp=None,
             )
@@ -183,20 +197,22 @@ class ChatbotPipelineOrchestrator:
             )
         elif route.intent == "keluhan":
             reply = (
-                "Mohon maaf atas ketidaknyamanannya. Silakan sampaikan detail "
-                "pesanan melalui WhatsApp pengelola agar keluhan Anda bisa ditangani."
+                "Maaf ya, Kak, ada kendala dengan pesanannya. Boleh kirim detail "
+                "pesanan dan keluhannya lewat WhatsApp supaya bisa kami cek?"
             )
         elif route.intent == "pemesanan":
-            reply = format_order_reply(snapshot)
+            reply = format_order_reply(snapshot, user_message, self.demo_catalog)
         else:  # tanya_produk
             reply = await self._product_reply(user_message, fields, ids, snapshot)
             if route.redirect_whatsapp and "whatsapp" not in reply.casefold():
-                reply = (
-                    f"{reply} Silakan konfirmasi langsung melalui WhatsApp pengelola."
-                )
+                reply = f"{reply} Untuk konfirmasi, bisa lewat WhatsApp, ya."
 
         scenario = route.wa_scenario
-        if route.intent == "tanya_produk" and "whatsapp" in reply.casefold():
+        if (
+            route.intent == "tanya_produk"
+            and "whatsapp" in reply.casefold()
+            and ("nomor_whatsapp" not in fields or "konfirmasi" in reply.casefold())
+        ):
             scenario = "konfirmasi_produk"
         number = (snapshot.nomor_whatsapp if snapshot else None) or self.whatsapp_number
         handoff = None
@@ -243,4 +259,7 @@ def create_default_orchestrator() -> ChatbotPipelineOrchestrator:
         rag=BoundedProductRAG(llm_client=load_llm_client_from_env()),
         whatsapp_number=os.getenv("CHAT_WHATSAPP_NUMBER") or None,
         product_api=load_product_api_client_from_env(),
+        demo_catalog=load_demo_catalog(PRODUCT_CSV)
+        if is_env_enabled("CHAT_DEMO_CATALOG")
+        else None,
     )

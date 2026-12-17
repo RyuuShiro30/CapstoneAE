@@ -13,6 +13,9 @@ SIMPLE_PRODUCT_QUESTION = re.compile(
     r"(?: (?:untuk|buat) (?:mulai )?(?:budidaya|ternak|kolam(?: pribadi)?))?"
     r"|(?:beli (?:ikan(?:nya)?|guram[ie]) )?bisa (?:minta )?dibersihkan(?: dulu)?"
     r"|bisa ditawar"
+    r"|(?:nomor|no|kontak) (?:wa|whatsapp)(?: pengelola)?"
+    r"|minimal pemesanan|jam (?:buka|operasional|tutup)|lokasi usaha di mana"
+    r"|jual ikan apa|panen kapan|kapan panen|(?:ikan )?guram[ei] 1 ?kg berapa"
     r"|ongkos kirim|ongkirnya|biaya (?:antar|kirim|pembersihan)|dibersihkan)"
     r"(?: (?:masih ada|per kg|sekilo|berapa|tidak|nggak|ya|hari ini|sekarang|tersedia))*"
 )

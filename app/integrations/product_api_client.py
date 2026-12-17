@@ -1,9 +1,11 @@
 import asyncio
+import csv
 import logging
 import os
 import re
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -14,7 +16,7 @@ from app.preprocessing import clean_text
 logger = logging.getLogger(__name__)
 
 _PRICE_RE = re.compile(
-    r"\b(harga(?:nya)?|rp|rupiah|berapa per kg|sekilo berapa|biaya (?:ikan|guram[ei]))\b"
+    r"\b(harga(?:nya)?|rp|rupiah|berapa per kg|(?:sekilo|1 ?kg) berapa(?! ekor)|biaya (?:ikan|guram[ei]))\b"
 )
 _SERVICE_PRICE_RE = re.compile(
     r"\bharga(?:nya)? (?:jasa|ongkos|ongkir|pengiriman|kirim|antar|pembersihan|bersih)\b"
@@ -38,6 +40,7 @@ _PRODUCT_FIELDS = {
     "rata_ikan_per_kg": _SIZE_RE,
     "alamat": _ADDRESS_RE,
     "jam_operasional": _HOURS_RE,
+    "nomor_whatsapp": re.compile(r"\b(?:nomor|no|kontak) (?:wa|whatsapp)\b"),
 }
 
 
@@ -47,6 +50,12 @@ def requested_product_fields(user_message: str) -> set[str]:
     fields = {
         field for field, pattern in _PRODUCT_FIELDS.items() if pattern.search(text)
     }
+    if (
+        "saldo_kg" in fields
+        and "ekor" in text
+        and not re.search(r"\b(?:ukuran|rata|per kg|sekilo)\b", text)
+    ):
+        fields.discard("rata_ikan_per_kg")
     if re.search(
         r"\b(?:antar|diantar|kirim|ongkirnya|pengiriman|cod)\b", text
     ) and not re.search(r"\b(?:alamat(?:nya)?|lokasi(?:nya)?|kolam(?:nya)?)\b", text):
@@ -90,6 +99,33 @@ class ProductSnapshot:
     tanggal_update: str | None = None
     sumber_data: str | None = None
     ref_sumber: str | None = None
+    saldo_ekor: float | None = None
+
+
+def load_demo_catalog(path: Path) -> ProductSnapshot:
+    """Baca sekali saat startup. ID membedakan stok kilogram dan ekor."""
+    with path.open(encoding="utf-8-sig", newline="") as source:
+        values = {
+            row["id_info"]: row["nilai"].strip()
+            for row in csv.DictReader(source)
+            if row["jenis"] == "berubah" and row["nilai"].strip()
+        }
+
+    def number(key: str) -> float | None:
+        return float(values[key]) if key in values else None
+
+    return ProductSnapshot(
+        nama_produk=values.get("PI012"),
+        harga_per_kg_rp=number("PI013"),
+        rata_ikan_per_kg=number("PI014"),
+        saldo_kg=number("PI015"),
+        saldo_ekor=number("PI016"),
+        minimal_pemesanan_kg=number("PI017"),
+        alamat=values.get("PI018"),
+        nomor_whatsapp=values.get("PI019"),
+        jam_operasional=values.get("PI020"),
+        sumber_data="sintetis",
+    )
 
 
 class ProductApiClient:
@@ -168,83 +204,113 @@ class ProductApiClient:
 
 
 def format_dynamic_answer(
-    user_message: str, snapshot: ProductSnapshot | None
+    user_message: str,
+    snapshot: ProductSnapshot | None,
+    *,
+    fields: set[str] | None = None,
 ) -> str | None:
     """Bangun jawaban faktual langsung dari API FS agar angka tidak dikarang LLM."""
     if snapshot is None:
         return None
 
-    fields = requested_product_fields(user_message)
-    nama = snapshot.nama_produk or "ikan gurame konsumsi"
+    if fields is None:
+        fields = requested_product_fields(user_message)
+    estimate = snapshot.sumber_data == "sintetis"
     facts: list[str] = []
-
     if "harga_per_kg_rp" in fields and snapshot.harga_per_kg_rp is not None:
-        facts.append(
-            f"Harga {nama} saat ini {_format_idr(snapshot.harga_per_kg_rp)} per kg."
-        )
+        price = _format_idr(snapshot.harga_per_kg_rp)
+        name = snapshot.nama_produk or "Gurame segar"
+        if name.casefold() in {"ikan gurame segar", "gurame segar"}:
+            name = "Gurame segarnya"
+        qualifier = "sekitar " if estimate else ""
+        facts.append(f"{name} {qualifier}{price} per kg, Kak.")
     if "saldo_kg" in fields and snapshot.saldo_kg is not None:
         if snapshot.saldo_kg > 0:
-            facts.append(
-                f"Stok yang tercatat saat ini {_format_decimal_id(snapshot.saldo_kg)} kg."
+            stock = _format_decimal_id(snapshot.saldo_kg)
+            count = (
+                f" atau sekitar {_format_decimal_id(snapshot.saldo_ekor)} ekor"
+                if snapshot.saldo_ekor is not None
+                else ""
             )
+            prefix = "Perkiraan stoknya" if estimate else "Stoknya masih ada"
+            facts.append(f"{prefix} {stock} kg{count}.")
         else:
-            facts.append("Stok yang tercatat saat ini sedang habis.")
+            facts.append("Maaf, guramenya sedang habis.")
     if "minimal_pemesanan_kg" in fields and snapshot.minimal_pemesanan_kg is not None:
         facts.append(
-            f"Minimal pemesanan {_format_decimal_id(snapshot.minimal_pemesanan_kg)} kg."
+            f"Bisa pesan mulai dari {_format_decimal_id(snapshot.minimal_pemesanan_kg)} kg."
         )
     if "rata_ikan_per_kg" in fields and snapshot.rata_ikan_per_kg is not None:
         facts.append(
-            f"Rata-rata isi sekitar {_format_decimal_id(snapshot.rata_ikan_per_kg)} ekor per kg."
+            f"Rata-rata {_format_decimal_id(snapshot.rata_ikan_per_kg)} ekor per kg, tergantung ukuran ikannya."
         )
     if "alamat" in fields and snapshot.alamat:
-        facts.append(f"Lokasi usaha berada di {snapshot.alamat}.")
+        facts.append(f"Kami di {snapshot.alamat}.")
     if "jam_operasional" in fields and snapshot.jam_operasional:
-        facts.append(f"Jam operasional: {snapshot.jam_operasional}.")
-
+        hours = snapshot.jam_operasional.replace("Senin–Minggu, ", "setiap hari pukul ")
+        facts.append(f"Kami buka {hours}.")
+    if "nomor_whatsapp" in fields and snapshot.nomor_whatsapp:
+        if estimate:
+            facts.append(
+                "Nomor WhatsApp kami belum tersedia di sini. Mau tanya apa? Saya bantu dulu, ya."
+            )
+        else:
+            facts.append(f"Bisa langsung WhatsApp kami di {snapshot.nomor_whatsapp}.")
     return " ".join(facts) if facts else None
 
 
-def format_order_reply(snapshot: ProductSnapshot | None) -> str:
-    """Susun balasan pemesanan dari fakta API FS (menghindari duplikasi kalimat WA)."""
-    if snapshot is None:
-        return (
-            "Silakan konfirmasi jumlah kilogram, ketersediaan stok, harga, dan "
-            "pilihan ambil di lokasi, COD, atau antar melalui WhatsApp pengelola."
-        )
-    nama = snapshot.nama_produk or "ikan gurame konsumsi"
-    if snapshot.saldo_kg is not None and snapshot.saldo_kg <= 0:
-        return (
-            f"Stok {nama} saat ini tercatat sedang habis. "
-            "Silakan konfirmasi jadwal ketersediaan berikutnya melalui tombol WhatsApp di bawah."
-        )
+# Hitung hanya untuk satu jumlah yang jelas, tanpa rentang atau pilihan berat.
+_ORDER_WEIGHT = re.compile(
+    r"(?:saya |aku )?(?:mau |ingin |bisa )?(?:pesan|pesen|beli|order|ambil) "
+    r"(?:(?:ikan )?guram[ei] )?(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:kg|kilo|kilogram)"
+    r"(?: (?:ya|min|kak|dong))?[.!?]*",
+    re.IGNORECASE,
+)
 
-    parts: list[str] = []
-    if snapshot.harga_per_kg_rp is not None:
-        parts.append(f"harga {_format_idr(snapshot.harga_per_kg_rp)}/kg")
-    if snapshot.saldo_kg is not None:
-        parts.append(f"stok tercatat {_format_decimal_id(snapshot.saldo_kg)} kg")
-    if snapshot.minimal_pemesanan_kg is not None:
-        parts.append(
-            f"minimal pemesanan {_format_decimal_id(snapshot.minimal_pemesanan_kg)} kg"
-        )
 
-    if parts:
-        description = (
-            f"Saat ini {nama} tersedia dengan"
-            if snapshot.saldo_kg is not None
-            else f"Informasi {nama} saat ini,"
-        )
-        return (
-            f"{description} {', '.join(parts)}. "
-            "Untuk konfirmasi jumlah pesanan serta pilihan ambil di lokasi, COD, atau antar, "
-            "silakan lanjutkan melalui tombol WhatsApp di bawah."
-        )
-    return (
-        "Untuk konfirmasi ketersediaan stok, harga terbaru, jumlah pesanan (kg), "
-        "serta pilihan ambil di lokasi, COD, atau antar, silakan lanjutkan melalui "
-        "tombol WhatsApp di bawah."
+def format_order_reply(
+    snapshot: ProductSnapshot | None,
+    message: str = "",
+    fallback: ProductSnapshot | None = None,
+) -> str:
+    """Berikan perkiraan biaya ikan saja. Pesanan tetap dikonfirmasi terpisah."""
+    live = snapshot or ProductSnapshot()
+    local = fallback or ProductSnapshot()
+    stock = live.saldo_kg if live.saldo_kg is not None else local.saldo_kg
+    price = (
+        live.harga_per_kg_rp
+        if live.harga_per_kg_rp is not None
+        else local.harga_per_kg_rp
     )
+    minimum = (
+        live.minimal_pemesanan_kg
+        if live.minimal_pemesanan_kg is not None
+        else local.minimal_pemesanan_kg
+    )
+    if stock is not None and stock <= 0:
+        return "Maaf, Kak, guramenya sedang habis. Untuk jadwal stok berikutnya, bisa tanya lewat WhatsApp, ya."
+    match = _ORDER_WEIGHT.fullmatch(message.strip())
+    if match:
+        kg = float(match[1].replace(",", "."))
+        if minimum is not None and kg < minimum:
+            return f"Minimal pesannya {_format_decimal_id(minimum)} kg, Kak. Mau ambil {_format_decimal_id(minimum)} kg dulu?"
+        if stock is not None and kg > stock:
+            return (
+                f"Untuk {_format_decimal_id(kg)} kg, stoknya belum cukup, Kak. "
+                f"Perkiraan stoknya {_format_decimal_id(stock)} kg. Bisa cek tambahan stok lewat WhatsApp, ya."
+            )
+        if kg > 0 and price is not None:
+            return (
+                f"Untuk {_format_decimal_id(kg)} kg, perkiraan harga ikannya {_format_idr(kg * price)}, Kak. "
+                "Kalau diantar, ongkirnya terpisah. Untuk memastikan stok dan totalnya, "
+                "bisa konfirmasi lewat WhatsApp, ya."
+            )
+    if price is not None:
+        return (
+            f"Patokan harga guramenya {_format_idr(price)} per kg, Kak. "
+            "Mau ambil berapa kilo? Jumlah dan cara pengambilannya bisa dikonfirmasi lewat WhatsApp."
+        )
+    return "Mau pesan berapa kilo, Kak? Untuk konfirmasi stok dan harga, bisa lewat WhatsApp, ya."
 
 
 def load_product_api_client_from_env() -> ProductApiClient | None:

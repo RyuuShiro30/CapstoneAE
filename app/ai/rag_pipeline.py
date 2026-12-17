@@ -11,6 +11,7 @@ from app.core.profiling import measure
 from app.preprocessing import clean_text
 
 logger = logging.getLogger(__name__)
+PRODUCT_CSV = Path(__file__).resolve().parents[1] / "Data" / "pengetahuan_produk.csv"
 
 MAX_RAG_CHUNKS = 2
 MAX_OUTPUT_TOKENS = 120
@@ -97,8 +98,13 @@ UNSOLD_PRODUCT_IDS = frozenset({FAQ_IDS["bibit"], FAQ_IDS["olahan"]})
 
 
 def faq_ids(message: str) -> list[str]:
-    if re.fullmatch(r"(?:ada|jual|ada jual) (?:ikan )?guram[ei]", clean_text(message)):
+    text = clean_text(message)
+    if text == "jual ikan apa" or re.fullmatch(
+        r"(?:ada|jual|ada jual) (?:ikan )?guram[ei]", text
+    ):
         return ["PI001"]
+    if text in {"panen kapan", "kapan panen"}:
+        return ["PI010"]
     tokens = set(_tokenize_for_rag(message))
     matches = [fact_id for term, fact_id in FAQ_IDS.items() if term in tokens]
     if tokens.intersection({"cod", "antar", "ambil"}) and "PI007" not in matches:
@@ -158,7 +164,7 @@ class BoundedProductRAG:
 
     def __init__(
         self,
-        csv_path: Path = Path("app/Data/pengetahuan_produk.csv"),
+        csv_path: Path = PRODUCT_CSV,
         include_dynamic_demo: bool = False,
         llm_client: LLMClientProtocol | None = None,
     ) -> None:
@@ -262,8 +268,8 @@ class BoundedProductRAG:
                 facts = self.retrieve(user_message, top_k=MAX_RAG_CHUNKS)
         if not facts or (ids and len(facts) < len(ids)):
             return (
-                "Informasi tersebut belum tersedia. Silakan konfirmasi langsung "
-                "dengan pengelola melalui WhatsApp."
+                "Yang itu perlu kami cek dulu, Kak. Bisa tanya langsung "
+                "lewat WhatsApp, ya."
             )
 
         if ids and len(facts) == 1:
