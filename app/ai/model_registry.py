@@ -1,6 +1,14 @@
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+
+from app.ai.intent import (
+    NON_CUSTOMER_TOPICS,
+    Intent,
+    RuleBasedIntentClassifier,
+    to_official_intent,
+)
 from app.preprocessing import clean_text
 
 OFFICIAL_INTENTS = ("tanya_produk", "pemesanan", "keluhan", "lain_lain")
@@ -113,34 +121,45 @@ class TransformerIntentAdapter:
 class PlaceholderRuleAdapter:
     """Adapter cadangan otomatis selama artefak model terlatih belum ditaruh di models/."""
 
+    _product_terms = re.compile(
+        r"\b(?:minimal|minimum|ongkos|ongkirnya|dibersihkan|pembersihan|diantar|"
+        r"dianter|ditawar|nego|bibit|benih|ukuran|kolam(?:nya)?|buka|lokasinya|stoknya)\b"
+    )
+    _complaint_terms = re.compile(
+        r"\b(?:kurang|rusak|luka|bau|busuk|kecewa|tidak sesuai|belum sampai|"
+        r"tidak segar|pesanan saya salah|belum diterima|tidak datang|timbangan beda)\b"
+    )
+
     def predict(self, message: str) -> IntentPrediction:
         text = clean_text(message)
-        if any(
-            k in text
-            for k in ("komplain", "komplen", "kurang", "rusak", "luka", "bau", "busuk")
+        words = set(text.split())
+        if NON_CUSTOMER_TOPICS.search(text) and not words.intersection(
+            {"bibit", "benih"}
         ):
+            return IntentPrediction("lain_lain", 0.75, False, "placeholder_rule")
+        # Gunakan aturan domain yang sama dengan jalur dasar. Kata "harga"
+        # atau "beli" saja belum cukup untuk mengenali produk toko.
+        intent = RuleBasedIntentClassifier().predict(message).intent
+        if intent == Intent.COMPLAINT or self._complaint_terms.search(text):
             return IntentPrediction("keluhan", 0.85, False, "placeholder_rule")
-        if any(
-            k in text
-            for k in ("pesan", "order", "beli", "ambil", "cod", "booking", "batal")
+        if words.intersection({"pesanan", "booking", "batal", "batalkan", "pesannya"}):
+            return IntentPrediction("pemesanan", 0.80, False, "placeholder_rule")
+        has_quantity = "berapa" not in words and not words.isdisjoint(
+            {"kg", "ekor", "sekilo"}
+        )
+        if has_quantity and words.intersection(
+            {"beli", "ambil", "pesan", "siapkan", "kirim", "diambil"}
         ):
             return IntentPrediction("pemesanan", 0.80, False, "placeholder_rule")
-        if any(
-            k in text
-            for k in (
-                "gurame",
-                "gurami",
-                "harga",
-                "stok",
-                "ukuran",
-                "buka",
-                "kolam",
-                "ongkir",
-                "bersih",
-            )
-        ):
+        if "pesan" not in words and self._product_terms.search(text):
             return IntentPrediction("tanya_produk", 0.80, False, "placeholder_rule")
-        return IntentPrediction("lain_lain", 0.75, False, "placeholder_rule")
+        if "pesan" in words and words.intersection(
+            {"lewat", "cara", "besok", "sekarang", "lagi", "diantar", "diambil"}
+        ):
+            return IntentPrediction("pemesanan", 0.80, False, "placeholder_rule")
+        return IntentPrediction(
+            to_official_intent(intent), 0.80, False, "placeholder_rule"
+        )
 
 
 def load_intent_predictor(

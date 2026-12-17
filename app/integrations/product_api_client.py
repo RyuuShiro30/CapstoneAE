@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import os
 import re
@@ -7,20 +8,49 @@ from typing import Any
 
 import httpx
 
+from app.preprocessing import clean_text
+
 logger = logging.getLogger(__name__)
 
-_PRICE_RE = re.compile(r"\b(harga|hrg|harganya|rp|rupiah|biaya)\b")
+_PRICE_RE = re.compile(
+    r"\b(harga(?:nya)?|rp|rupiah|berapa per kg|sekilo berapa|biaya (?:ikan|guram[ei]))\b"
+)
+_SERVICE_PRICE_RE = re.compile(
+    r"\bharga(?:nya)? (?:jasa|ongkos|ongkir|pengiriman|kirim|antar|pembersihan|bersih)\b"
+)
 _STOCK_RE = re.compile(
-    r"\b(stok|stock|saldo|ready|tersedia|ketersediaan|masih ada|habis)\b"
+    r"\b(stok(?:nya)?|saldo|tersedia|ketersediaan|masih ada|habis)\b"
 )
 _MIN_ORDER_RE = re.compile(r"\b(minimal|minim|minimum|paling sedikit)\b")
 _SIZE_RE = re.compile(
     r"\b(ekor|ukuran|ukurannya|besar|berat|rata-rata|rata2|rata|isi berapa)\b"
 )
 _ADDRESS_RE = re.compile(
-    r"\b(alamat|almt|lokasi|dimana|di mana|dmn|tempat|daerah|kota|kolam)\b"
+    r"\b(alamat(?:nya)?|lokasi(?:nya)?|dimana|di mana|tempat|daerah|kota|kolam(?:nya)?)\b"
 )
 _HOURS_RE = re.compile(r"\b(jam|buka|tutup|operasional|jadwal)\b")
+
+_PRODUCT_FIELDS = {
+    "harga_per_kg_rp": _PRICE_RE,
+    "saldo_kg": _STOCK_RE,
+    "minimal_pemesanan_kg": _MIN_ORDER_RE,
+    "rata_ikan_per_kg": _SIZE_RE,
+    "alamat": _ADDRESS_RE,
+    "jam_operasional": _HOURS_RE,
+}
+
+
+def requested_product_fields(user_message: str) -> set[str]:
+    """Gunakan aturan yang sama untuk memilih API dan menyusun jawaban."""
+    text = _SERVICE_PRICE_RE.sub("", clean_text(user_message))
+    fields = {
+        field for field, pattern in _PRODUCT_FIELDS.items() if pattern.search(text)
+    }
+    if re.search(
+        r"\b(?:antar|diantar|kirim|ongkirnya|pengiriman|cod)\b", text
+    ) and not re.search(r"\b(?:alamat(?:nya)?|lokasi(?:nya)?|kolam(?:nya)?)\b", text):
+        fields.discard("alamat")
+    return fields
 
 
 def _to_number(value: Any) -> float | None:
@@ -76,16 +106,27 @@ class ProductApiClient:
         self.cache_ttl_sec = cache_ttl_sec
         self._cached: ProductSnapshot | None = None
         self._cached_at: float = 0.0
+        self._refresh: asyncio.Task[ProductSnapshot | None] | None = None
+
+    @property
+    def cached_product(self) -> ProductSnapshot | None:
+        if time.monotonic() - self._cached_at < self.cache_ttl_sec:
+            return self._cached
+        return None
 
     async def get_product(self) -> ProductSnapshot | None:
-        now = time.monotonic()
-        if (
-            self.cache_ttl_sec > 0
-            and self._cached is not None
-            and (now - self._cached_at) < self.cache_ttl_sec
-        ):
-            return self._cached
+        if self.cache_ttl_sec <= 0:
+            return await self._fetch_product()
+        cached = self.cached_product
+        if cached is not None:
+            return cached
+        # Semua penanya berbagi satu fetch. Pembatalan satu chat tidak
+        # membatalkan fetch yang masih dibutuhkan chat lain.
+        if self._refresh is None or self._refresh.done():
+            self._refresh = asyncio.create_task(self._fetch_product())
+        return await asyncio.shield(self._refresh)
 
+    async def _fetch_product(self) -> ProductSnapshot | None:
         try:
             async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
                 resp = await client.get(self.url)
@@ -113,7 +154,7 @@ class ProductApiClient:
                 ref_sumber=_clean_text(produk.get("ref_sumber")),
             )
             self._cached = snapshot
-            self._cached_at = now
+            self._cached_at = time.monotonic()
             return snapshot
         except Exception as exc:
             logger.warning("Gagal mengambil /api/v1/product (%s)", type(exc).__name__)
@@ -127,39 +168,44 @@ def format_dynamic_answer(
     if snapshot is None:
         return None
 
-    msg = user_message.lower()
+    fields = requested_product_fields(user_message)
     nama = snapshot.nama_produk or "ikan gurame konsumsi"
     facts: list[str] = []
 
-    if _PRICE_RE.search(msg) and snapshot.harga_per_kg_rp is not None:
+    if "harga_per_kg_rp" in fields and snapshot.harga_per_kg_rp is not None:
         facts.append(
             f"Harga {nama} saat ini {_format_idr(snapshot.harga_per_kg_rp)} per kg."
         )
-    if _STOCK_RE.search(msg) and snapshot.saldo_kg is not None:
+    if "saldo_kg" in fields and snapshot.saldo_kg is not None:
         if snapshot.saldo_kg > 0:
             facts.append(
                 f"Stok yang tercatat saat ini {_format_decimal_id(snapshot.saldo_kg)} kg."
             )
         else:
             facts.append("Stok yang tercatat saat ini sedang habis.")
-    if _MIN_ORDER_RE.search(msg) and snapshot.minimal_pemesanan_kg is not None:
+    if "minimal_pemesanan_kg" in fields and snapshot.minimal_pemesanan_kg is not None:
         facts.append(
             f"Minimal pemesanan {_format_decimal_id(snapshot.minimal_pemesanan_kg)} kg."
         )
-    if _SIZE_RE.search(msg) and snapshot.rata_ikan_per_kg is not None:
+    if "rata_ikan_per_kg" in fields and snapshot.rata_ikan_per_kg is not None:
         facts.append(
             f"Rata-rata isi sekitar {_format_decimal_id(snapshot.rata_ikan_per_kg)} ekor per kg."
         )
-    if _ADDRESS_RE.search(msg) and snapshot.alamat:
+    if "alamat" in fields and snapshot.alamat:
         facts.append(f"Lokasi usaha berada di {snapshot.alamat}.")
-    if _HOURS_RE.search(msg) and snapshot.jam_operasional:
+    if "jam_operasional" in fields and snapshot.jam_operasional:
         facts.append(f"Jam operasional: {snapshot.jam_operasional}.")
 
     return " ".join(facts) if facts else None
 
 
-def format_order_reply(snapshot: ProductSnapshot) -> str:
+def format_order_reply(snapshot: ProductSnapshot | None) -> str:
     """Susun balasan pemesanan dari fakta API FS (menghindari duplikasi kalimat WA)."""
+    if snapshot is None:
+        return (
+            "Silakan konfirmasi jumlah kilogram, ketersediaan stok, harga, dan "
+            "pilihan ambil di lokasi, COD, atau antar melalui WhatsApp pengelola."
+        )
     nama = snapshot.nama_produk or "ikan gurame konsumsi"
     if snapshot.saldo_kg is not None and snapshot.saldo_kg <= 0:
         return (
@@ -178,8 +224,13 @@ def format_order_reply(snapshot: ProductSnapshot) -> str:
         )
 
     if parts:
+        description = (
+            f"Saat ini {nama} tersedia dengan"
+            if snapshot.saldo_kg is not None
+            else f"Informasi {nama} saat ini,"
+        )
         return (
-            f"Saat ini {nama} tersedia dengan {', '.join(parts)}. "
+            f"{description} {', '.join(parts)}. "
             "Untuk konfirmasi jumlah pesanan serta pilihan ambil di lokasi, COD, atau antar, "
             "silakan lanjutkan melalui tombol WhatsApp di bawah."
         )

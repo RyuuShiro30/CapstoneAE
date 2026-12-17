@@ -1,11 +1,16 @@
-from collections import Counter
 import csv
-from dataclasses import dataclass
+import logging
 import math
-from pathlib import Path
 import re
+from collections import Counter
+from dataclasses import dataclass
+from pathlib import Path
+from time import perf_counter
 from typing import Protocol
+
 from app.preprocessing import clean_text
+
+logger = logging.getLogger(__name__)
 
 MAX_RAG_CHUNKS = 2
 MAX_OUTPUT_TOKENS = 120
@@ -57,13 +62,18 @@ RAG_SYNONYMS: dict[str, str] = {
     "masak": "olahan",
     "benih": "bibit",
     "anakan": "bibit",
+    "bibitnya": "bibit",
+    "benihnya": "bibit",
     "dibersihkan": "pembersihan",
     "bersihkan": "pembersihan",
     "bersih": "pembersihan",
     "sisik": "pembersihan",
     "ongkos": "ongkir",
+    "ongkirnya": "ongkir",
     "kirim": "antar",
     "diantar": "antar",
+    "dianter": "antar",
+    "pengiriman": "antar",
     "alamat": "lokasi",
     "daerah": "lokasi",
     "kolam": "lokasi",
@@ -72,6 +82,30 @@ RAG_SYNONYMS: dict[str, str] = {
     "tutup": "jam operasional",
     "buka": "jam operasional",
 }
+
+# ID stabil dari pengetahuan_produk.csv. Pertanyaan tentang ongkir dan
+# pengambilan sama-sama memuat kata "antar", tetapi jawabannya berbeda.
+FAQ_IDS = {
+    "bibit": "PI002",
+    "olahan": "PI003",
+    "pembersihan": "PI004",
+    "ongkir": "PI007",
+    "tawar": "PI009",
+}
+SIZE_FACT_ID = "PI005"
+UNSOLD_PRODUCT_IDS = frozenset({FAQ_IDS["bibit"], FAQ_IDS["olahan"]})
+
+
+def faq_ids(message: str) -> list[str]:
+    if re.fullmatch(r"(?:ada|jual|ada jual) (?:ikan )?guram[ei]", clean_text(message)):
+        return ["PI001"]
+    tokens = set(_tokenize_for_rag(message))
+    matches = [fact_id for term, fact_id in FAQ_IDS.items() if term in tokens]
+    if tokens.intersection({"cod", "antar", "ambil"}) and "PI007" not in matches:
+        matches.append(
+            "PI007" if tokens.intersection({"biaya", "harga_antar"}) else "PI006"
+        )
+    return matches
 
 
 class LLMClientProtocol(Protocol):
@@ -95,6 +129,17 @@ class RetrievedFact:
     sumber_data: str
     score: float
 
+    @classmethod
+    def from_row(cls, row: dict[str, str], score: float) -> "RetrievedFact":
+        return cls(
+            id_info=row["id_info"],
+            topik=row["topik"],
+            teks=row["teks"],
+            jenis=row["jenis"],
+            sumber_data=row["sumber_data"],
+            score=round(score, 4),
+        )
+
 
 def _tokenize_for_rag(text: str) -> list[str]:
     cleaned = re.sub(r"[^a-z0-9\s]", " ", clean_text(text))
@@ -114,11 +159,12 @@ class BoundedProductRAG:
     def __init__(
         self,
         csv_path: Path = Path("app/Data/pengetahuan_produk.csv"),
-        include_dynamic_demo: bool = True,
+        include_dynamic_demo: bool = False,
         llm_client: LLMClientProtocol | None = None,
     ) -> None:
         self._llm = llm_client
         self._facts: list[dict[str, str]] = []
+        self._static: dict[str, RetrievedFact] = {}
         self._idf: dict[str, float] = {}
         self._doc_vectors: list[dict[str, float]] = []
 
@@ -128,11 +174,18 @@ class BoundedProductRAG:
             if not include_dynamic_demo:
                 rows = [r for r in rows if r.get("jenis") == "tetap"]
             self._facts = rows
+            self._static = {
+                row["id_info"]: RetrievedFact.from_row(row, 1.0)
+                for row in rows
+                if row["jenis"] == "tetap"
+            }
             self._build_index()
 
     def _build_index(self) -> None:
         docs_tokens = [
-            _tokenize_for_rag(f"{r.get('topik', '').replace('_', ' ')} {r.get('teks', '')}")
+            _tokenize_for_rag(
+                f"{r.get('topik', '').replace('_', ' ')} {r.get('teks', '')}"
+            )
             for r in self._facts
         ]
         n_docs = len(docs_tokens)
@@ -180,17 +233,7 @@ class BoundedProductRAG:
                 scored.append((sim, row))
 
         scored.sort(key=lambda item: item[0], reverse=True)
-        return [
-            RetrievedFact(
-                id_info=row["id_info"],
-                topik=row["topik"],
-                teks=row["teks"],
-                jenis=row["jenis"],
-                sumber_data=row["sumber_data"],
-                score=round(sim, 4),
-            )
-            for sim, row in scored[:top_k]
-        ]
+        return [RetrievedFact.from_row(row, sim) for sim, row in scored[:top_k]]
 
     def build_bounded_prompt(
         self, user_message: str, facts: list[RetrievedFact]
@@ -208,11 +251,34 @@ class BoundedProductRAG:
             f"[JAWABAN SINGKAT]:"
         )
 
-    async def answer(self, user_message: str) -> str:
-        facts = self.retrieve(user_message, top_k=MAX_RAG_CHUNKS)
+    async def answer(
+        self, user_message: str, *, fact_ids: list[str] | None = None
+    ) -> str:
+        start = perf_counter()
+        ids = faq_ids(user_message) if fact_ids is None else fact_ids
+        if ids:
+            facts = [self._static[key] for key in ids if key in self._static]
+        else:
+            facts = self.retrieve(user_message, top_k=MAX_RAG_CHUNKS)
 
-        if self._llm is not None:
+        logger.info(
+            "chat retrieval_ms=%.2f facts=%d faq=%s",
+            (perf_counter() - start) * 1000,
+            len(facts),
+            bool(ids),
+        )
+        if not facts or (ids and len(facts) < len(ids)):
+            return (
+                "Informasi tersebut belum tersedia. Silakan konfirmasi langsung "
+                "dengan pengelola melalui WhatsApp."
+            )
+
+        if ids and len(facts) == 1:
+            return facts[0].teks
+
+        if self._llm is not None and len(facts) <= MAX_RAG_CHUNKS:
             prompt = self.build_bounded_prompt(user_message, facts)
+            start = perf_counter()
             try:
                 reply = await self._llm.generate(
                     prompt,
@@ -221,14 +287,9 @@ class BoundedProductRAG:
                 )
                 if reply and reply.strip():
                     return reply.strip()
-            except Exception:
-                pass  # Jatuh aman ke jawaban berbasis fakta terambil
+            except Exception as exc:
+                logger.warning("Chat generation unavailable (%s)", type(exc).__name__)
+            finally:
+                logger.info("chat llm_ms=%.2f", (perf_counter() - start) * 1000)
 
-        if facts:
-            return " ".join(item.teks for item in facts)
-
-        return (
-            "Mang Ujang menyediakan ikan gurami konsumsi segar dijual per kilogram "
-            "(ukuran rata-rata 3–4 ekor/kg). Untuk informasi lebih lanjut, silakan "
-            "konfirmasi langsung dengan pemilik melalui WhatsApp."
-        )
+        return " ".join(item.teks for item in facts)
