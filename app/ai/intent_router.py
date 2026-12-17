@@ -6,15 +6,31 @@ from app.preprocessing import clean_text
 
 # Hanya pesan utuh yang jelas. Pesan campuran tetap diperiksa classifier.
 SIMPLE_PRODUCT_QUESTION = re.compile(
-    r"(?:(?:berapa|kalau|masih|ada|apakah|bisa|jual|cek) )*"
+    r"(?:(?:berapa(?:kah)?|kalau|masih|ada|apa|apakah|bisa|jual|cek) )*"
     r"(?:(?:harga(?:nya)?|stok(?:nya)?|bibit|benih)(?: (?:ikan )?guram[ie](?:nya)?)?"
-    r"|(?:ikan )?guram[ie](?:nya)? (?:bakar|goreng|olahan|pepes|bibit|harga(?:nya)?|masih ada|tersedia)"
+    r"|(?:ikan )?guram[ie](?:nya)?(?: konsumsi)? (?:bakar|goreng|olahan|pepes|bibit|harga(?:nya)?|masih ada|(?:masih )?tersedia)"
+    r"|(?:jual|harga(?:nya)?|stok) (?:bibit|benih)(?: ikan)? guram[ie]"
+    r"(?: (?:untuk|buat) (?:mulai )?(?:budidaya|ternak|kolam(?: pribadi)?))?"
+    r"|(?:beli (?:ikan(?:nya)?|guram[ie]) )?bisa (?:minta )?dibersihkan(?: dulu)?"
+    r"|bisa ditawar"
     r"|ongkos kirim|ongkirnya|biaya (?:antar|kirim|pembersihan)|dibersihkan)"
     r"(?: (?:masih ada|per kg|sekilo|berapa|tidak|nggak|ya|hari ini|sekarang|tersedia))*"
 )
 SALUTATION = re.compile(
-    r"^(?:admin|gan|pak|bu|bos|lur) | (?:admin(?: e)?|gan|pak|bu|bos|lur|nggih)$"
+    r"^(?:admin|gan|pak|bu|bos|lur|permisi) | (?:admin(?: e)?|gan|pak|bu|bos|lur|nggih)$"
 )
+PRICE_BARGAIN = re.compile(
+    r"(?:apakah |kalau )?harga(?:nya)?(?: (?:ikan )?guram[ei])?"
+    r"(?: (?:yang )?tertera)?(?: itu)?(?: (?:sudah )?harga pas atau)?(?: masih)? "
+    r"(?:bisa|boleh) (?:kurang|ditawar|nego|dikurangi)(?: sedikit)?(?: tidak| nggak)?"
+)
+
+
+def normalize_price_question(message: str) -> str:
+    """Pisahkan permintaan diskon dari keluhan jumlah atau berat yang kurang."""
+    if PRICE_BARGAIN.fullmatch(SALUTATION.sub("", clean_text(message))):
+        return "bisa ditawar"
+    return message
 
 
 def simple_intent(message: str) -> str | None:

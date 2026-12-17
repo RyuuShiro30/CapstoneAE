@@ -13,7 +13,8 @@ from app.ai.generation import (
 )
 from app.ai.guardrails import should_refuse
 from app.ai.intent import Intent, IntentClassifier, RuleBasedIntentClassifier
-from app.core.config import Settings
+from app.core.config import Settings, is_env_enabled
+from app.core.profiling import measure
 from app.integrations.catalog import CatalogReader
 from app.services.pipeline_orchestrator import (
     ChatbotPipelineOrchestrator,
@@ -24,10 +25,6 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 ALLOWED_LEGACY_INTENTS = {"tanya_produk", "pemesanan", "keluhan"}
-
-
-def _is_env_enabled(name: str) -> bool:
-    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,7 +115,7 @@ class ChatService:
         )
         if orchestrator is not None:
             self.orchestrator: ChatbotPipelineOrchestrator | None = orchestrator
-        elif not has_legacy_adapter and _is_env_enabled("CHAT_USE_ORCHESTRATOR"):
+        elif not has_legacy_adapter and is_env_enabled("CHAT_USE_ORCHESTRATOR"):
             self.orchestrator = create_default_orchestrator()
         else:
             self.orchestrator = None
@@ -128,10 +125,13 @@ class ChatService:
         if self.orchestrator is not None:
             return await self._respond_with_orchestrator(message)
 
-        if should_refuse(message):
+        with measure("guardrail"):
+            refused = should_refuse(message)
+        if refused:
             return RESPONSES[Intent.OUT_OF_SCOPE]
 
-        prediction = await asyncio.to_thread(self.classifier.predict, message)
+        with measure("intent"):
+            prediction = await asyncio.to_thread(self.classifier.predict, message)
         if prediction.confidence is not None and not (
             self.settings.intent_min_confidence <= prediction.confidence <= 1
         ):
@@ -171,7 +171,7 @@ class ChatService:
         # Jaga kompatibilitas bila schemas.py baru mengizinkan 3 label intent.
         # Ubah CHAT_ALLOW_LAIN_LAIN_INTENT=true setelah schemas.py mendukung "lain_lain".
         intent = pipeline_result.intent
-        if intent not in ALLOWED_LEGACY_INTENTS and not _is_env_enabled(
+        if intent not in ALLOWED_LEGACY_INTENTS and not is_env_enabled(
             "CHAT_ALLOW_LAIN_LAIN_INTENT"
         ):
             intent = "tanya_produk"
@@ -197,19 +197,22 @@ class ChatService:
     async def _respond_to_product_question(self, message: str) -> ChatResult:
         replies = APPROVED_PRODUCT_REPLIES
         if self.retriever is not None:
-            ranked = await self._within_budget(
-                self.retriever.retrieve_reply_ids(message), "knowledge retrieval"
-            )
+            with measure("retrieval"):
+                ranked = await self._within_budget(
+                    self.retriever.retrieve_reply_ids(message), "knowledge retrieval"
+                )
             retrieved = {key: replies[key] for key in ranked or () if key in replies}
             if retrieved:
                 replies = retrieved
 
         selected = next(iter(replies))
         if self.generation is not None:
-            prompt = build_product_prompt(message, replies)
-            proposed = await self._within_budget(
-                self.generation.generate(prompt), "generation"
-            )
+            with measure("prompt"):
+                prompt = build_product_prompt(message, replies)
+            with measure("llm"):
+                proposed = await self._within_budget(
+                    self.generation.generate(prompt), "generation"
+                )
             if isinstance(proposed, str) and proposed.strip() in replies:
                 selected = proposed.strip()
         return ChatResult("tanya_produk", replies[selected])
@@ -217,7 +220,10 @@ class ChatService:
     async def _respond_from_catalog(
         self, intent: Intent, catalog: CatalogReader
     ) -> ChatResult:
-        snapshot = await self._within_budget(catalog.get_current_product(), "catalog")
+        with measure("product"):
+            snapshot = await self._within_budget(
+                catalog.get_current_product(), "catalog"
+            )
         if snapshot is not None:
             if intent == Intent.PRICE and snapshot.price_idr_per_kg is not None:
                 amount = f"{snapshot.price_idr_per_kg:,}".replace(",", ".")

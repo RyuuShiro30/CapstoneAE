@@ -1,7 +1,11 @@
 import logging
-from fastapi import APIRouter, HTTPException, Request, status
-from app.schemas import ChatRequest, ChatResponse, ErrorResponse
+
+from fastapi import APIRouter, HTTPException, Request, Response, status
+
+from app.core.config import is_env_enabled
+from app.core.profiling import measure, profile_chat
 from app.preprocessing import clean_text
+from app.schemas import ChatRequest, ChatResponse, ErrorResponse
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1", tags=["Chatbot"])
@@ -59,11 +63,15 @@ def validate_chat_input(payload: ChatRequest) -> str:
         503: {"model": ErrorResponse},
     },
 )
-async def chat_endpoint(request: Request, payload: ChatRequest):
-    validated_message = validate_chat_input(payload)
-
+async def chat_endpoint(request: Request, payload: ChatRequest, response: Response):
     try:
-        return await request.app.state.chat_service.respond(validated_message)
+        with profile_chat(is_env_enabled("CHAT_PROFILE")) as profile:
+            with measure("validation"):
+                validated_message = validate_chat_input(payload)
+            result = await request.app.state.chat_service.respond(validated_message)
+        if profile is not None:
+            response.headers["Server-Timing"] = profile.header()
+        return result
     except HTTPException:
         raise
     except Exception:

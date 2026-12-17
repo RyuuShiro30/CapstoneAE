@@ -6,7 +6,7 @@ from time import perf_counter
 from typing import Any
 
 from app.ai.guardrails import should_refuse
-from app.ai.intent_router import decide_route, simple_intent
+from app.ai.intent_router import decide_route, normalize_price_question, simple_intent
 from app.ai.model_registry import (
     IntentPrediction,
     IntentPredictor,
@@ -18,6 +18,7 @@ from app.ai.rag_pipeline import (
     BoundedProductRAG,
     faq_ids,
 )
+from app.core.profiling import measure
 from app.integrations.llm_client import load_llm_client_from_env
 from app.integrations.product_api_client import (
     ProductApiClient,
@@ -118,7 +119,9 @@ class ChatbotPipelineOrchestrator:
 
     async def process(self, user_message: str) -> PipelineResult:
         start = perf_counter()
-        if should_refuse(user_message):
+        with measure("guardrail"):
+            refused = should_refuse(user_message)
+        if refused:
             return PipelineResult(
                 status="success",
                 intent="lain_lain",
@@ -133,7 +136,9 @@ class ChatbotPipelineOrchestrator:
             )
 
         # Pesan ambigu tetap melewati model, di luar event loop FastAPI.
-        simple = simple_intent(user_message)
+        with measure("rules"):
+            query = normalize_price_question(user_message)
+            simple = simple_intent(query)
         if simple == "sapaan":
             return PipelineResult(
                 status="success",
@@ -147,22 +152,26 @@ class ChatbotPipelineOrchestrator:
         if simple is not None:
             prediction = IntentPrediction(simple, 1.0, False, "rule")
         else:
-            prediction = await asyncio.to_thread(self.predictor.predict, user_message)
+            with measure("intent"):
+                prediction = await asyncio.to_thread(
+                    self.predictor.predict, user_message
+                )
         predicted_at = perf_counter()
 
-        route = decide_route(user_message, prediction.intent)
-
-        ids = faq_ids(user_message) if route.intent == "tanya_produk" else []
-        fields = set()
-        # Harga dan saldo katalog hanya berlaku untuk gurami konsumsi.
-        if route.intent == "tanya_produk" and UNSOLD_PRODUCT_IDS.isdisjoint(ids):
-            fields = requested_product_fields(user_message)
-        needs_product = route.intent == "pemesanan" or bool(fields)
-        needs_contact = route.redirect_whatsapp and not self.whatsapp_number
+        with measure("routing"):
+            route = decide_route(query, prediction.intent)
+            ids = faq_ids(query) if route.intent == "tanya_produk" else []
+            fields = set()
+            # Harga dan saldo katalog hanya berlaku untuk gurami konsumsi.
+            if route.intent == "tanya_produk" and UNSOLD_PRODUCT_IDS.isdisjoint(ids):
+                fields = requested_product_fields(query)
+            needs_product = route.intent == "pemesanan" or bool(fields)
+            needs_contact = route.redirect_whatsapp and not self.whatsapp_number
         snapshot = None
         product_start = perf_counter()
         if self.product_api is not None and (needs_product or needs_contact):
-            snapshot = await self.product_api.get_product()
+            with measure("product"):
+                snapshot = await self.product_api.get_product()
         elif route.redirect_whatsapp and isinstance(self.product_api, ProductApiClient):
             snapshot = self.product_api.cached_product
         product_ms = (perf_counter() - product_start) * 1000
@@ -192,9 +201,10 @@ class ChatbotPipelineOrchestrator:
         number = (snapshot.nomor_whatsapp if snapshot else None) or self.whatsapp_number
         handoff = None
         if scenario and number:
-            handoff = build_whatsapp_handoff(
-                user_message=user_message, scenario=scenario, phone_number=number
-            )
+            with measure("whatsapp"):
+                handoff = build_whatsapp_handoff(
+                    user_message=user_message, scenario=scenario, phone_number=number
+                )
 
         logger.info(
             "chat backend=%s intent=%s intent_ms=%.2f product_ms=%.2f total_ms=%.2f",
@@ -225,8 +235,11 @@ def create_default_orchestrator() -> ChatbotPipelineOrchestrator:
     else:
         load_dotenv(override=False)
 
+    backend = os.getenv("CHAT_INTENT_BACKEND", "auto").strip().lower() or "auto"
+    if backend not in {"auto", "bert", "bert_int8"}:
+        raise ValueError("CHAT_INTENT_BACKEND harus auto, bert, atau bert_int8.")
     return ChatbotPipelineOrchestrator(
-        predictor=load_intent_predictor(),
+        predictor=load_intent_predictor(backend=backend),
         rag=BoundedProductRAG(llm_client=load_llm_client_from_env()),
         whatsapp_number=os.getenv("CHAT_WHATSAPP_NUMBER") or None,
         product_api=load_product_api_client_from_env(),

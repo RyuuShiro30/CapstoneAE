@@ -46,6 +46,9 @@ def pipeline():
         ("Ada gurame bakar?", "tidak menjual gurami olahan"),
         ("Berapa biaya antar?", "ongkir"),
         ("Berapa ongkirnya?", "ongkir"),
+        ("Harga gurame bisa kurang sedikit?", "ditawar"),
+        ("Apa bisa minta dibersihkan dulu?", "dibersihkan"),
+        ("Jual benih ikan gurame untuk kolam pribadi?", "tidak menjual bibit"),
     ],
 )
 async def test_simple_faq_skips_model_and_network(pipeline, message, expected):
@@ -90,8 +93,16 @@ async def test_live_price_with_shipping_and_incomplete_stock(pipeline):
 async def test_unavailable_products_do_not_use_catalog_price(pipeline):
     result = await pipeline.process("Berapa harga bibit gurame?")
     assert "tidak menjual bibit" in result.reply and "Rp" not in result.reply
+    pipeline.predictor.predict.assert_not_called()
     pipeline.product_api.get_product.assert_not_awaited()
     pipeline.rag._llm.generate.assert_not_awaited()
+
+
+async def test_price_question_preserves_actual_weight_complaint(pipeline):
+    result = await pipeline.process("Timbangannya kurang 2 ons, kenapa harga sama?")
+    assert result.intent == "keluhan"
+    assert result.whatsapp.scenario == "keluhan"
+    pipeline.product_api.get_product.assert_not_awaited()
 
 
 async def test_guardrails_run_before_fast_path(pipeline):

@@ -9,6 +9,7 @@ from app.ai.intent import (
     RuleBasedIntentClassifier,
     to_official_intent,
 )
+from app.core.profiling import measure
 from app.preprocessing import clean_text
 
 OFFICIAL_INTENTS = ("tanya_produk", "pemesanan", "keluhan", "lain_lain")
@@ -82,40 +83,56 @@ class TransformerIntentAdapter:
     def __init__(
         self,
         model_dir: Path,
-        labels: tuple[str, ...] = tuple(sorted(OFFICIAL_INTENTS)),
+        labels: tuple[str, ...] | None = None,
         min_confidence: float = 0.50,
+        *,
+        quantize: bool = False,
     ) -> None:
         import torch
         from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
-        self.labels = labels
         self.min_confidence = min_confidence
         self._torch = torch
-        self._device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        self._device = torch.device(
+            "cuda" if not quantize and torch.cuda.is_available() else "cpu"
+        )
         self._tokenizer = AutoTokenizer.from_pretrained(str(model_dir))
         self._model = AutoModelForSequenceClassification.from_pretrained(
             str(model_dir)
         ).to(self._device)
         self._model.eval()
+        mapping = self._model.config.id2label
+        if labels is None and set(mapping.values()) == set(OFFICIAL_INTENTS):
+            labels = tuple(mapping[i] for i in range(len(mapping)))
+        self.labels = labels if labels is not None else tuple(sorted(OFFICIAL_INTENTS))
+        if self._model.config.num_labels != len(self.labels):
+            raise ValueError(
+                "Jumlah label checkpoint tidak sesuai dengan kelas intent."
+            )
+        self._backend = "bert"
+        if quantize:
+            self._model = torch.ao.quantization.quantize_dynamic(
+                self._model, {torch.nn.Linear}, dtype=torch.qint8, inplace=True
+            )
+            self._backend = "bert_int8"
 
     def predict(self, message: str) -> IntentPrediction:
-        enc = self._tokenizer(
-            [message], truncation=True, padding=True, max_length=48, return_tensors="pt"
-        )
-        with self._torch.no_grad():
+        with measure("tokenize"):
+            enc = self._tokenizer(
+                message, truncation=True, max_length=48, return_tensors="pt"
+            )
+        with measure("inference"), self._torch.inference_mode():
             logits = self._model(
                 input_ids=enc["input_ids"].to(self._device),
                 attention_mask=enc["attention_mask"].to(self._device),
             ).logits
-            probs = self._torch.softmax(logits, dim=-1)[0].cpu().numpy()
-
-        best_idx = int(probs.argmax())
-        intent = self.labels[best_idx]
-        score = float(probs[best_idx])
+            probability, index = self._torch.softmax(logits[0], dim=-1).max(dim=0)
+            score = probability.item()
+            intent = self.labels[index.item()]
 
         if score < self.min_confidence:
-            return IntentPrediction("lain_lain", round(score, 4), True, "bert")
-        return IntentPrediction(intent, round(score, 4), False, "bert")
+            return IntentPrediction("lain_lain", round(score, 4), True, self._backend)
+        return IntentPrediction(intent, round(score, 4), False, self._backend)
 
 
 class PlaceholderRuleAdapter:
@@ -175,8 +192,12 @@ def load_intent_predictor(
         return SklearnIntentAdapter(path, min_confidence=min_confidence)
     if mode == "lstm":
         return KerasLSTMIntentAdapter(path, min_confidence=min_confidence)
-    if mode == "bert":
-        return TransformerIntentAdapter(path, min_confidence=min_confidence)
+    if mode in {"bert", "bert_int8"}:
+        if not (path / "config.json").is_file():
+            raise FileNotFoundError(f"Checkpoint IndoBERT belum tersedia di {path}")
+        return TransformerIntentAdapter(
+            path, min_confidence=min_confidence, quantize=mode == "bert_int8"
+        )
 
     if path.with_suffix(".joblib").exists():
         return SklearnIntentAdapter(

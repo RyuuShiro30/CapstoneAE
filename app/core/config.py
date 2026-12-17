@@ -3,6 +3,10 @@ from dataclasses import dataclass
 from math import isfinite
 
 
+def is_env_enabled(name: str) -> bool:
+    return os.getenv(name, "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 @dataclass(frozen=True, slots=True)
 class Settings:
     """Configuration shared by the API and the chatbot service."""

@@ -62,6 +62,14 @@ Pengaturan dibaca saat aplikasi dibuat. Untuk memakai file lokal, salin `.env.ex
 | `CHAT_CORS_ALLOW_CREDENTIALS` | `true` | Default kompatibilitas. Gunakan `false` jika frontend tidak membutuhkan credentials lintas origin. |
 | `CHAT_INTENT_MIN_CONFIDENCE` | `0.60` | Ambang classifier yang melaporkan confidence. |
 | `CHAT_EXTERNAL_TIMEOUT_SECONDS` | `2.0` | Timeout tiap panggilan adapter opsional. |
+| `CHAT_USE_ORCHESTRATOR` | `false` | Aktifkan klasifikasi intent, FAQ, katalog dan RAG bersyarat. |
+| `CHAT_INTENT_BACKEND` | `auto` | `bert` memuat checkpoint di `models/intent_model/`. `bert_int8` mengkuantisasi lapisan linear di memori saat startup CPU. Keduanya memerlukan checkpoint. |
+| `CHAT_PROFILE` | `false` | Tambahkan header `Server-Timing` pada respons chat untuk pengukuran lokal. |
+| `PRODUCT_API_CACHE_TTL_SEC` | `30` | Masa berlaku data dari `PRODUCT_API_URL` dalam detik. Nilai nol menonaktifkan cache. |
+
+Untuk menguji IndoBERT, pasang PyTorch dan Transformers dari `requirements-eval.txt`, siapkan checkpoint hasil `scripts/train_save_indobert.py`, lalu jalankan Uvicorn dengan `--env-file .env`. Aktifkan `CHAT_USE_ORCHESTRATOR=true`, `CHAT_PROFILE=true`, dan pilih `CHAT_INTENT_BACKEND=bert` atau `bert_int8`. Periksa `model_backend` di `POST /api/v1/chat`. Pesan sederhana bisa langsung dijawab lewat `rule`.
+
+Durasi dalam `Server-Timing` menggunakan milidetik. `total` mengukur handler sampai balasan siap. `intent` mencakup antrean worker, `tokenize` dan `inference`. Tahap yang dilewati tidak muncul. Status cache `shared` berarti beberapa permintaan menunggu pengambilan katalog yang sama.
 
 ## Tests and Evaluation
 

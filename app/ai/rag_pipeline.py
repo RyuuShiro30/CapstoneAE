@@ -5,9 +5,9 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
-from time import perf_counter
 from typing import Protocol
 
+from app.core.profiling import measure
 from app.preprocessing import clean_text
 
 logger = logging.getLogger(__name__)
@@ -254,19 +254,12 @@ class BoundedProductRAG:
     async def answer(
         self, user_message: str, *, fact_ids: list[str] | None = None
     ) -> str:
-        start = perf_counter()
-        ids = faq_ids(user_message) if fact_ids is None else fact_ids
-        if ids:
-            facts = [self._static[key] for key in ids if key in self._static]
-        else:
-            facts = self.retrieve(user_message, top_k=MAX_RAG_CHUNKS)
-
-        logger.info(
-            "chat retrieval_ms=%.2f facts=%d faq=%s",
-            (perf_counter() - start) * 1000,
-            len(facts),
-            bool(ids),
-        )
+        with measure("retrieval"):
+            ids = faq_ids(user_message) if fact_ids is None else fact_ids
+            if ids:
+                facts = [self._static[key] for key in ids if key in self._static]
+            else:
+                facts = self.retrieve(user_message, top_k=MAX_RAG_CHUNKS)
         if not facts or (ids and len(facts) < len(ids)):
             return (
                 "Informasi tersebut belum tersedia. Silakan konfirmasi langsung "
@@ -277,19 +270,18 @@ class BoundedProductRAG:
             return facts[0].teks
 
         if self._llm is not None and len(facts) <= MAX_RAG_CHUNKS:
-            prompt = self.build_bounded_prompt(user_message, facts)
-            start = perf_counter()
+            with measure("prompt"):
+                prompt = self.build_bounded_prompt(user_message, facts)
             try:
-                reply = await self._llm.generate(
-                    prompt,
-                    max_tokens=MAX_OUTPUT_TOKENS,
-                    temperature=LLM_TEMPERATURE,
-                )
+                with measure("llm"):
+                    reply = await self._llm.generate(
+                        prompt,
+                        max_tokens=MAX_OUTPUT_TOKENS,
+                        temperature=LLM_TEMPERATURE,
+                    )
                 if reply and reply.strip():
                     return reply.strip()
             except Exception as exc:
                 logger.warning("Chat generation unavailable (%s)", type(exc).__name__)
-            finally:
-                logger.info("chat llm_ms=%.2f", (perf_counter() - start) * 1000)
 
         return " ".join(item.teks for item in facts)

@@ -8,6 +8,7 @@ from typing import Any
 
 import httpx
 
+from app.core.profiling import record_cache
 from app.preprocessing import clean_text
 
 logger = logging.getLogger(__name__)
@@ -116,14 +117,19 @@ class ProductApiClient:
 
     async def get_product(self) -> ProductSnapshot | None:
         if self.cache_ttl_sec <= 0:
+            record_cache("disabled")
             return await self._fetch_product()
         cached = self.cached_product
         if cached is not None:
+            record_cache("hit")
             return cached
         # Semua penanya berbagi satu fetch. Pembatalan satu chat tidak
         # membatalkan fetch yang masih dibutuhkan chat lain.
         if self._refresh is None or self._refresh.done():
+            record_cache("miss")
             self._refresh = asyncio.create_task(self._fetch_product())
+        else:
+            record_cache("shared")
         return await asyncio.shield(self._refresh)
 
     async def _fetch_product(self) -> ProductSnapshot | None:
