@@ -1,15 +1,15 @@
 id_info,topik,teks,nilai,satuan,jenis,sumber_data,ref_sumber,tanggal_update
-PI001,produk_dijual,"Mang Ujang hanya menjual ikan gurami konsumsi, dijual per kilogram.",gurami konsumsi,,tetap,asli,"Interview dan Use Case UMKM (wawancara 23 Okt 2026); jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
-PI002,produk_tidak_dijual,Mang Ujang tidak menjual bibit atau benih gurami.,tidak menjual bibit,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
-PI003,produk_tidak_dijual,Mang Ujang tidak menjual gurami olahan; yang dijual hanya ikan gurami konsumsi.,tidak ada olahan,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
-PI004,pembersihan,Ikan bisa dibersihkan. Biaya membersihkan tidak disebutkan; tanyakan langsung ke pemilik lewat WhatsApp.,bisa dibersihkan,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
-PI005,ukuran,Ukuran ikan yang biasa dijual sekitar 3–4 ekor per kilogram.,3-4,ekor/kg,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
-PI006,cara_pengambilan,"Pembeli bisa memilih ambil langsung di lokasi, COD (bayar di tempat), atau diantar ke rumah.",lokasi;cod;antar,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
-PI007,biaya_cod_antar,Pembelian dengan COD atau diantar ke rumah dikenakan biaya tambahan (ongkir). Besarannya tidak disebutkan; dikonfirmasi pemilik lewat WhatsApp.,ada biaya tambahan,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
-PI008,harga_pasar,"Harga per kilogram mengikuti harga pasar gurami, jadi bisa berubah.",mengikuti harga pasar,,tetap,asli,"jawaban UMKM melalui PIC tim, 27 Nov 2026",2026-11-27
-PI009,tawar_harga,Harga bisa ditawar langsung dengan pemilik lewat WhatsApp.,bisa ditawar,,tetap,asli,"Interview dan Use Case UMKM (wawancara 23 Okt 2026); transkrip wawancara 23 Okt 2026 menit 22:17, dikonfirmasi UMKM",2026-10-23
-PI010,waktu_tersedia,Ikan biasanya tersedia menjelang hari-hari istimewa seperti Tahun Baru dan hari raya.,menjelang hari-hari istimewa seperti Tahun Baru dan hari raya,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
-PI011,cara_pemesanan,Pemesanan dan pertanyaan lebih lanjut dilayani pemilik lewat WhatsApp.,WhatsApp,,tetap,asli,Interview dan Use Case UMKM (wawancara 23 Okt 2026),2026-10-23
+PI001,produk_dijual,"Kami jual ikan gurami konsumsi, Kak. Bisa beli per kilogram.",gurami konsumsi,,tetap,asli,"Interview dan Use Case UMKM (wawancara 23 Okt 2026); jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
+PI002,produk_tidak_dijual,"Kami tidak menjual bibit atau benih, Kak. Yang ada gurame untuk konsumsi.",tidak menjual bibit,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
+PI003,produk_tidak_dijual,"Kami tidak menjual gurami olahan, Kak. Yang tersedia gurame segar untuk dimasak sendiri.",tidak ada olahan,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
+PI004,pembersihan,"Ikannya bisa dibersihkan dulu. Untuk biayanya, boleh tanya langsung lewat WhatsApp, ya.",bisa dibersihkan,,tetap,asli,"jawaban UMKM melalui PIC tim, 5 Des 2026",2026-12-05
+PI005,ukuran,"Biasanya ada 3–4 ekor per kilogram, tergantung ukuran ikannya.",3-4,ekor/kg,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
+PI006,cara_pengambilan,"Bisa ambil langsung di tempat, COD, atau diantar ke rumah.",lokasi;cod;antar,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
+PI007,biaya_cod_antar,"Kalau COD atau diantar, ada tambahan ongkir. Kirim lokasi tujuan lewat WhatsApp supaya ongkirnya bisa kami cek, ya.",ada biaya tambahan,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
+PI008,harga_pasar,Harga guramenya bisa berubah mengikuti harga pasar.,mengikuti harga pasar,,tetap,asli,"jawaban UMKM melalui PIC tim, 27 Nov 2026",2026-11-27
+PI009,tawar_harga,"Bisa ditawar, Kak. Boleh langsung sampaikan mau ambil berapa kilo lewat WhatsApp, ya.",bisa ditawar,,tetap,asli,"Interview dan Use Case UMKM (wawancara 23 Okt 2026); transkrip wawancara 23 Okt 2026 menit 22:17, dikonfirmasi UMKM",2026-10-23
+PI010,waktu_tersedia,"Biasanya gurame tersedia menjelang Tahun Baru dan hari raya. Untuk tanggal pastinya, bisa cek lewat WhatsApp, ya.",menjelang hari-hari istimewa seperti Tahun Baru dan hari raya,,tetap,asli,"jawaban UMKM melalui PIC tim, 16 Nov 2026",2026-11-16
+PI011,cara_pemesanan,"Kalau mau pesan, tinggal kirim jumlah kilo dan pilihan pengambilan lewat WhatsApp, ya.",WhatsApp,,tetap,asli,Interview dan Use Case UMKM (wawancara 23 Okt 2026),2026-10-23
 PI012,nama_produk,Produk yang ditampilkan di web: Ikan Gurame Segar (gurame konsumsi dari kolam sendiri).,Ikan Gurame Segar,,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM",2026-12-23
 PI013,harga,Harga saat ini Rp47.500 per kilogram.,47500,Rp/kg,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM",2026-12-23
 PI014,rata_ikan_per_kg,"Rata-rata ikan yang sedang dijual sekitar 3,9 ekor per kilogram.",3.9,ekor/kg,berubah,sintetis,"data demo web (data/sintetis/produk_toko.csv), contoh, bukan data UMKM",2026-12-23
